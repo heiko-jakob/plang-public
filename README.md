@@ -134,6 +134,7 @@ yet, with the results of the original compiler.
 | `lib/CodeGen/` | LLVM IR and object files |
 | `lib/Driver/` | Runs the stages, calls the linker |
 | `runtime/` | libplang, the library every compiled program is linked with |
+| `cmake/` | How libplang is built, with a toolchain file for each target |
 | `test/compiler/` | Trees, LLVM IR and error messages |
 | `test/run/` | Programs that are run on all three targets |
 | `test/pending/` | Programs for later, not part of the automatic tests |
