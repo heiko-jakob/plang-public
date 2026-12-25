@@ -14,10 +14,6 @@ CHECK-DAG: :[[#@LINE-2]]:14: error: the length has to be from 1 to 32767
 /*
 CHECK-DAG: :[[#@LINE-2]]:14: error: the length has to be from 1 to 32767
 */
-  dcl d char(n);
-/*
-CHECK-DAG: :[[#@LINE-2]]:14: error: the length has to be a whole number so far
-*/
   dcl e char(5) fixed;
 /*
 CHECK-DAG: :[[#@LINE-2]]:17: error: the attributes CHARACTER and FIXED contradict each other

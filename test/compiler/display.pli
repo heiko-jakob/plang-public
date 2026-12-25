@@ -19,8 +19,8 @@ ARM: target triple = "aarch64-linux-gnu"
 Z:   target datalayout = "E-
 Z:   target triple = "s390x-linux-gnu"
 IR:  @[[TEXT:.*]] = private unnamed_addr constant [14 x i8] c"Hello CONSOLE!"
-IR:  @plang_main = constant ptr @HELLO
-IR:  define void @HELLO()
+IR:  @plang_main = constant ptr @plang.start
+IR:  define void @HELLO(ptr %0, ptr %1)
 IR:  call void @plang_display(ptr @[[TEXT]], i64 14)
 IR:  ret void
 */

@@ -1,0 +1,122 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+main: proc options(main);
+  dcl f entry(fixed bin, char(3)) returns(char(5));
+/*
+CHECK-DAG: :[[#@LINE-2]]:7: error: F is declared with 2 parameters, but the procedure has 1
+CHECK-DAG: :[[#@LINE-3]]:7: error: F is declared with the result char(5), but the procedure returns fixed bin(15)
+*/
+  dcl (g, unknown) entry;
+/*
+CHECK-DAG: :[[#@LINE-2]]:11: error: there is no procedure UNKNOWN in this block, and procedures in other files are not supported yet
+*/
+  dcl i fixed bin;
+  dcl a char(*);
+/*
+CHECK-DAG: :[[#@LINE-2]]:14: error: only a parameter can have the length '*'
+*/
+  dcl s char(i) static;
+/*
+CHECK-DAG: :[[#@LINE-2]]:14: error: the length of a STATIC variable has to be a whole number
+*/
+  dcl ext returns(fixed);
+/*
+CHECK-DAG: :[[#@LINE-2]]:11: error: FIXED without BINARY means FIXED DECIMAL, which is not supported yet
+CHECK-DAG: :[[#@LINE-3]]:7: error: there is no procedure EXT in this block, and procedures in other files are not supported yet
+*/
+  call nothing;
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: there is no procedure NOTHING, and procedures in other files are not supported yet
+*/
+  call i;
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: I is not a procedure
+*/
+  call f(1);
+  call f(1, 2, 3);
+  call g(i);
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: G needs 4 arguments
+*/
+  call h(1);
+/*
+CHECK-DAG: :[[#@LINE-2]]:10: error: expected the name of a procedure here
+*/
+  call h(f(1, 'a'));
+/*
+CHECK-DAG: :[[#@LINE-2]]:10: error: expected the name of a procedure here
+*/
+  f = 1;
+/*
+CHECK-DAG: :[[#@LINE-2]]:3: error: F is a procedure, not a variable
+*/
+  i = f + 1;
+/*
+CHECK-DAG: :[[#@LINE-2]]:7: error: F needs 1 argument
+*/
+  go to f;
+/*
+CHECK-DAG: :[[#@LINE-2]]:9: error: there is no label F
+*/
+f: proc(p) returns(fixed bin);
+    dcl p char(i), q fixed bin init(1);
+/*
+CHECK-DAG: :[[#@LINE-2]]:16: error: the length of a parameter has to be a whole number or '*'
+*/
+  end f;
+g: proc(p, p, r, l);
+/*
+CHECK-DAG: :[[#@LINE-2]]:12: error: the parameter P is given twice
+CHECK-DAG: :[[#@LINE-3]]:18: error: L is declared twice
+*/
+    dcl p fixed bin static init(1);
+/*
+CHECK-DAG: :[[#@LINE-2]]:28: error: a parameter cannot have the attribute INITIAL
+CHECK-DAG: :[[#@LINE-3]]:21: error: a parameter cannot have the attribute STATIC
+*/
+    dcl r entry auto;
+/*
+CHECK-DAG: :[[#@LINE-2]]:17: error: an entry cannot have the attribute AUTOMATIC
+*/
+    r = 1;
+/*
+CHECK-DAG: :[[#@LINE-2]]:5: error: R is a procedure, not a variable
+*/
+l:;
+    inner: proc;
+    end inner;
+  end g;
+g: proc;
+/*
+CHECK-DAG: :[[#@LINE-2]]:1: error: G is declared twice
+*/
+  end g;
+h: proc(e) returns(char(*));
+/*
+CHECK-DAG: :[[#@LINE-2]]:12: error: this result is not supported yet
+*/
+    dcl e entry;
+    call inner;
+/*
+CHECK-DAG: :[[#@LINE-2]]:10: error: there is no procedure INNER, and procedures in other files are not supported yet
+*/
+    go to l;
+/*
+CHECK-DAG: :[[#@LINE-2]]:11: error: there is no label L
+*/
+    return('x');
+/*
+CHECK-DAG: :[[#@LINE-2]]:12: error: text cannot be converted to a number yet
+*/
+  end h;
+  begin;
+    dcl z char(i);
+in:
+  end;
+  goto in;
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: there is no label IN
+*/
+  z = 1;
+end main;

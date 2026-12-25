@@ -317,21 +317,26 @@ llvm::Value *Generator::floatOperation(const Expression &source) {
   return checkFloat(builder.CreateFPCast(result, type), loc);
 }
 
-Generator::Value Generator::load(const typed::Variable *variable) {
-  const Type &type = variable->type;
-  llvm::Value *place = variables[variable];
+Generator::Value Generator::load(const Type &type, llvm::Value *place,
+                                 llvm::Value *length) {
   if (type.kind == Type::Character) {
     if (!type.varying)
-      return {place, builder.getInt64(type.length)};
-    llvm::Value *length = builder.CreateLoad(builder.getInt16Ty(), place);
+      return {place, length};
+    length = builder.CreateLoad(builder.getInt16Ty(), place);
     return {builder.CreateConstGEP1_64(builder.getInt8Ty(), place, 2),
             builder.CreateZExt(length, builder.getInt64Ty())};
   }
-  llvm::Value *value =
-      builder.CreateLoad(storageType(type), place, variable->name);
+  llvm::Value *value = builder.CreateLoad(storageType(type), place);
   if (type.kind == Type::Fixed)
     value = builder.CreateSExt(value, builder.getInt64Ty());
   return {value};
+}
+
+Generator::Value Generator::pad(Value text, int length) {
+  llvm::Value *size = builder.getInt64(length);
+  llvm::Value *place = space(length, size);
+  copy(place, size, text);
+  return {place, size};
 }
 
 void Generator::copy(llvm::Value *target, llvm::Value *length, Value text) {
@@ -351,14 +356,7 @@ Generator::Value Generator::concatenate(const Expression &source) {
     parts.push_back(expression(*operand));
     length = builder.CreateAdd(length, parts.back().length);
   }
-  llvm::Value *text;
-  if (source.type.length <= 256) {
-    text = buffer(source.type.length);
-  } else {
-    if (!stack)
-      stack = builder.CreateStackSave();
-    text = builder.CreateAlloca(builder.getInt8Ty(), length);
-  }
+  llvm::Value *text = space(source.type.length, length);
   llvm::Value *place = text;
   for (const Value &part : parts) {
     builder.CreateMemCpy(place, MaybeAlign(), part.value, MaybeAlign(),
@@ -451,9 +449,18 @@ Generator::Value Generator::expression(const Expression &source) {
                                        /*AddNull=*/false),
             builder.getInt64(source.text.size())};
   case Expression::Load:
-    return load(source.variable);
+    return load(type, address(source.variable),
+                declaredLength(source.variable));
+  case Expression::Call:
+    return load(type, call(source), builder.getInt64(type.length));
+  case Expression::Reference:
+  case Expression::Copy:
+  case Expression::EntryValue:
+    llvm_unreachable("only an argument");
   case Expression::Convert: {
     const Type &from = source.operands[0]->type;
+    if (from.kind == Type::Character)
+      return pad(expression(*source.operands[0]), type.length);
     llvm::Value *value = number(*source.operands[0]);
     if (from.kind == Type::Bit && type.kind == Type::Fixed)
       return {builder.CreateZExt(value, builder.getInt64Ty())};

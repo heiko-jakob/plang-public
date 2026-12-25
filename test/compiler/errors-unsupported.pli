@@ -15,12 +15,8 @@ CHECK: :[[#@LINE-2]]:20: error: REPLY is not supported yet
 /*
 CHECK: :[[#@LINE-2]]:3: error: compile-time statements are not supported yet
 */
-  inner: proc;
+  on error stop;
 /*
-CHECK: :[[#@LINE-2]]:10: error: inner procedures are not supported yet
-*/
-    begin;
-/*
-CHECK: :[[#@LINE-2]]:5: error: the BEGIN statement is not supported yet
+CHECK: :[[#@LINE-2]]:3: error: the ON statement is not supported yet
 */
 end hello;

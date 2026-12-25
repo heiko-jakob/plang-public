@@ -47,11 +47,17 @@ int64_t plang_compare(const char *left, int64_t leftLength, const char *right,
 int64_t plang_index(const char *text, int64_t length, const char *part,
                     int64_t partLength);
 
+// GO TO out of a procedure: leaves all procedures up to the one with the given
+// frame, which then asks for the frame and the label.
+[[noreturn]] void plang_goto(void *frame, int64_t label);
+void *plang_goto_frame();
+int64_t plang_goto_label();
+
 // STOP: ends the program.
 [[noreturn]] void plang_stop();
 
 // Raises a condition, such as ZERODIVIDE. Without ON-units, which are not
-// supported yet, this ends the program. "where" is the source file and line.
+// supported yet, this ends the program. "where" is the source file and line, or null.
 [[noreturn]] void plang_raise(const char *condition, const char *where);
 }
 

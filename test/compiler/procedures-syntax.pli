@@ -1,0 +1,39 @@
+/*
+Procedures, blocks and calls. END MAIN closes everything that is still open.
+RUN: plang %s -dump-ast | FileCheck %s --strict-whitespace --match-full-lines
+
+CHECK:procedure MAIN <{{.*}}>
+CHECK-NEXT:  declare <{{.*}}>
+CHECK-NEXT:    F <{{.*}}> ENTRY(FIXED BINARY(31), , CHARACTER(*)) RETURNS(CHARACTER(5) VARYING)
+CHECK-NEXT:    G <{{.*}}> ENTRY
+CHECK-NEXT:    H <{{.*}}> ENTRY()
+CHECK-NEXT:  call <{{.*}}>
+CHECK-NEXT:    procedure F(1, G, ('a' || H)) <{{.*}}>
+CHECK-NEXT:  assign <{{.*}}>
+CHECK-NEXT:    target CALL <{{.*}}>
+CHECK-NEXT:    value BEGIN <{{.*}}>
+CHECK-NEXT:  assign <{{.*}}>
+CHECK-NEXT:    target BEGIN <{{.*}}>
+CHECK-NEXT:    value RETURN <{{.*}}>
+CHECK-NEXT:  label A <{{.*}}>
+CHECK-NEXT:  begin <{{.*}}>
+CHECK-NEXT:    procedure F(A, B, C) RETURNS(CHARACTER(5) VARYING) <{{.*}}>
+CHECK-NEXT:      declare <{{.*}}>
+CHECK-NEXT:        C <{{.*}}> CHARACTER(*) STATIC
+CHECK-NEXT:      return <{{.*}}>
+CHECK-NEXT:        value A <{{.*}}>
+CHECK-NEXT:    procedure G <{{.*}}>
+CHECK-NEXT:      return <{{.*}}>
+*/
+main: proc options(main);
+  dcl f entry(fixed bin(31), , char(*)) returns(char(5) var), g entry, h entry();
+  call f((1), g, 'a' || h);
+  call = begin; begin = return;
+a: begin;
+    f: proc(a, b, c) recursive returns(char(5) var);
+      dcl c char(*) static;
+      return(a);
+    end;
+    g: procedure;
+      return;
+end main;

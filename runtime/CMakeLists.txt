@@ -5,11 +5,13 @@
 find_program(PLANG_CLANGXX clang++ HINTS ${LLVM_TOOLS_BINARY_DIR} REQUIRED)
 find_program(PLANG_AR llvm-ar HINTS ${LLVM_TOOLS_BINARY_DIR} REQUIRED)
 
-set(sources console.cpp number.cpp print.cpp start.cpp text.cpp)
+set(sources console.cpp goto.cpp number.cpp print.cpp start.cpp text.cpp)
 
 # No exceptions, type information or library objects: programs then need only
-# the C library, and any C compiler can link them.
-set(flags -std=c++20 -O2 -fPIC -Wall -Wextra -Werror -fno-exceptions -fno-rtti)
+# the C library, and any C compiler can link them. GO TO out of a procedure needs
+# unwind tables, which are not the default on s390x.
+set(flags -std=c++20 -O2 -fPIC -Wall -Wextra -Werror -fno-exceptions -fno-rtti
+    -funwind-tables)
 
 # The oldest processor each target supports, where it is not Clang's default.
 set(flags_s390x -march=z196)
