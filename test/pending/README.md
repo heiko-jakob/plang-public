@@ -40,4 +40,3 @@ the results were made, and how a program moves to `test/run`.
 - Sterling pictures and constants, the 48-character set
 - `DISPLAY` with `REPLY`
 - The conditions `TRANSMIT`, `RECORD` and `KEY`
-- Programs that the compiler has to reject

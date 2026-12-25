@@ -1,0 +1,6 @@
+/* Pointers cannot be added. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE (P, Q) POINTER;
+  P = P + Q;
+  PUT LIST('ONE');
+END T;

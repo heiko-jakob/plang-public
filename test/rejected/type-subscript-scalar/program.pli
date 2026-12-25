@@ -1,0 +1,6 @@
+/* A subscript for a variable that is no array. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  I(1) = 1;
+  PUT LIST(I);
+END T;

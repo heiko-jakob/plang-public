@@ -1,0 +1,6 @@
+/* Arrays with different bounds in one expression. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE A(3) FIXED BINARY INIT(1, 2, 3), B(4) FIXED BINARY;
+  B = A;
+  PUT LIST('ONE');
+END T;

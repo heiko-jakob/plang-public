@@ -1,0 +1,6 @@
+/* FIXED DECIMAL can have 15 digits at most. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE D FIXED DECIMAL(20);
+  D = 1;
+  PUT LIST(D);
+END T;

@@ -1,0 +1,5 @@
+/* GO TO a label that does not exist. */
+T: PROCEDURE OPTIONS(MAIN);
+  PUT LIST('ONE');
+  GO TO NOWHERE;
+END T;

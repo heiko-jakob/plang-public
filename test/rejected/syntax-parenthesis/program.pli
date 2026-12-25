@@ -1,0 +1,6 @@
+/* A closing parenthesis is missing. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  I = (1 + 2 * 3;
+  PUT LIST(I);
+END T;

@@ -1,0 +1,6 @@
+/* An array with two dimensions gets one subscript. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE A(2,2) FIXED BINARY;
+  A(1) = 1;
+  PUT LIST(A);
+END T;

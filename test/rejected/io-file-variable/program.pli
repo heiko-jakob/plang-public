@@ -1,0 +1,5 @@
+/* PUT FILE with a name that is no file. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  PUT FILE(I) LIST('ONE');
+END T;

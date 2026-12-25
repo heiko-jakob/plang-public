@@ -1,0 +1,6 @@
+/* A picture with a character that has no meaning. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE P PICTURE'99Q9';
+  P = 1;
+  PUT LIST(P);
+END T;

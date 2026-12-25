@@ -1,0 +1,5 @@
+/* The lower bound is above the upper bound. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE A(5:1) FIXED BINARY;
+  PUT LIST('ONE');
+END T;

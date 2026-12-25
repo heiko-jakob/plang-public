@@ -1,0 +1,5 @@
+/* ON with a condition that does not exist. */
+T: PROCEDURE OPTIONS(MAIN);
+  ON NONSENSE PUT LIST('ONE');
+  PUT LIST('TWO');
+END T;

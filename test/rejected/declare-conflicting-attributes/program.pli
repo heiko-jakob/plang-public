@@ -1,0 +1,6 @@
+/* FIXED and CHARACTER do not go together. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE A FIXED CHARACTER(5);
+  A = 1;
+  PUT LIST(A);
+END T;

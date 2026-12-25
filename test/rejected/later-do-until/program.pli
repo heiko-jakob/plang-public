@@ -1,0 +1,8 @@
+/* DO UNTIL came with later compilers. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY INIT(1);
+  DO UNTIL(I > 3);
+    I = I + 1;
+  END;
+  PUT LIST(I);
+END T;

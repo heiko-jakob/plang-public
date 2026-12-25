@@ -1,0 +1,5 @@
+/* A constant on the left side. */
+T: PROCEDURE OPTIONS(MAIN);
+  5 = 1;
+  PUT LIST('ONE');
+END T;

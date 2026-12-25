@@ -1,0 +1,5 @@
+/* The END of the DO group is missing. */
+T: PROCEDURE OPTIONS(MAIN);
+  DO;
+    PUT LIST('ONE');
+END;

@@ -1,0 +1,5 @@
+/* DEFINED on a name that does not exist. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE A FIXED BINARY DEFINED B(1);
+  PUT LIST(A);
+END T;

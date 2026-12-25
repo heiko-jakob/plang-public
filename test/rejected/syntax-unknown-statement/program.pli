@@ -1,0 +1,5 @@
+/* PRINT is not a statement of PL/I. */
+T: PROCEDURE OPTIONS(MAIN);
+  PRINT LIST('ONE');
+  PUT LIST('TWO');
+END T;

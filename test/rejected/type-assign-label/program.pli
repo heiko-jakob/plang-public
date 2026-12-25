@@ -1,0 +1,6 @@
+/* A label assigned to a number. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+L: I = L;
+  PUT LIST(I);
+END T;

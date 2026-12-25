@@ -1,0 +1,7 @@
+/* The same name is declared two times in a block. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  DECLARE I CHARACTER(5);
+  I = 1;
+  PUT LIST(I);
+END T;

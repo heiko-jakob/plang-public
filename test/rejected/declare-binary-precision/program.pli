@@ -1,0 +1,6 @@
+/* FIXED BINARY can have 31 digits at most. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY(63);
+  I = 1;
+  PUT LIST(I);
+END T;

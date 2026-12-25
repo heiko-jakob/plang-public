@@ -1,0 +1,6 @@
+/* A name that belongs to two structures. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE 1 A, 2 X FIXED BINARY, 1 B, 2 X FIXED BINARY;
+  X = 1;
+  PUT LIST(A.X);
+END T;

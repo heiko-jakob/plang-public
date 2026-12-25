@@ -1,0 +1,6 @@
+/* The length of a STATIC variable has to be a constant. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE N FIXED BINARY INIT(5), C CHARACTER(N) STATIC;
+  C = 'A';
+  PUT LIST(C);
+END T;

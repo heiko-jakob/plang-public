@@ -1,0 +1,4 @@
+/* SUBSTR with only one argument. */
+T: PROCEDURE OPTIONS(MAIN);
+  PUT LIST(SUBSTR('ABC'));
+END T;
