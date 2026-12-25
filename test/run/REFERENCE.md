@@ -23,8 +23,6 @@ difference is missing in the table, or if the table names one that is gone.
 | `end-stop` | `all` | Not run on MVS: see `flow-stop`. |
 | `flow-stop` | `exit` | `STOP` gives the return code 1000, which does not fit into an exit code on Linux. Plang gives 0. |
 | `str-out-of-range` | `all` | Not run on MVS: the result is not defined there. |
-| `proc-nesting` | `all` | Not run on MVS yet. |
-| `str-text` | `all` | Not run on MVS yet. |
 | `end-zerodivide` | `sysprint` | PL/I (F) writes the message to SYSPRINT, with a place in the machine code. Plang writes it to CONSOLE, with the line of the source file. |
 | `end-zerodivide` | `console` | As above. |
 | `end-zerodivide` | `exit` | The return code 2000 does not fit into an exit code on Linux, where an error gives 1. |
