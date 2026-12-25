@@ -1,0 +1,16 @@
+/* FLOAT values that are too large or too small. */
+ONOFL: PROCEDURE OPTIONS(MAIN);
+  DECLARE X FLOAT;
+  ON OVERFLOW BEGIN;
+    PUT LIST('OVERFLOW');
+    GO TO SMALL;
+  END;
+  ON UNDERFLOW PUT LIST('UNDERFLOW');
+  X = 1E70;
+  X = X * X;
+  PUT LIST('NEVER');
+SMALL:
+  X = 1E-70;
+  X = X * X;
+  IF X = 0 THEN PUT LIST('ZERO');
+END ONOFL;

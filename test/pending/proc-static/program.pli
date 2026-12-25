@@ -1,0 +1,15 @@
+/* STATIC variables keep their value between calls, AUTOMATIC ones do
+   not. */
+STATICS: PROCEDURE OPTIONS(MAIN);
+  DECLARE K FIXED BINARY;
+  DO K = 1 TO 3;
+    CALL COUNTUP;
+  END;
+COUNTUP: PROCEDURE;
+    DECLARE S FIXED BINARY STATIC INITIAL(0),
+            A FIXED BINARY AUTOMATIC INITIAL(0);
+    S = S + 1;
+    A = A + 1;
+    PUT SKIP LIST(S, A);
+  END COUNTUP;
+END STATICS;

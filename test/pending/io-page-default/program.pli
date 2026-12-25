@@ -1,0 +1,8 @@
+/* A page has 60 lines. Without an ON-unit, a new page starts after
+   them. */
+PAGE60: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  DO I = 1 TO 62;
+    PUT SKIP EDIT('LINE', I) (A, F(4));
+  END;
+END PAGE60;

@@ -1,0 +1,18 @@
+/* Which declaration a name belongs to, in nested procedures. */
+SCOPES: PROCEDURE OPTIONS(MAIN);
+  DECLARE (A INIT(1), B INIT(2), C INIT(3)) FIXED BINARY;
+  CALL P;
+  PUT SKIP LIST(A, B, C);
+P: PROCEDURE;
+    DECLARE B FIXED BINARY INIT(20);
+    CALL Q;
+    PUT SKIP LIST(A, B, C);
+Q: PROCEDURE;
+      DECLARE C FIXED BINARY INIT(300);
+      A = A + 100;
+      B = B + 100;
+      C = C + 100;
+      PUT LIST(A, B, C);
+    END Q;
+  END P;
+END SCOPES;

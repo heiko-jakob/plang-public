@@ -1,0 +1,12 @@
+/* BIT variables are filled with zeros at the right. BIT VARYING. */
+BITS: PROCEDURE OPTIONS(MAIN);
+  DECLARE B BIT(8), V BIT(8) VARYING, S BIT(3);
+  B = '101'B;
+  PUT LIST(B);
+  S = '11011'B;
+  PUT LIST(S);
+  V = '10'B;
+  PUT LIST(V, LENGTH(V));
+  V = V || '011'B;
+  PUT SKIP LIST(V, LENGTH(V), ¬V);
+END BITS;

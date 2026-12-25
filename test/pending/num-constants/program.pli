@@ -1,0 +1,7 @@
+/* How arithmetic constants are written, and the attributes they get.
+   */
+CONSTS: PROCEDURE OPTIONS(MAIN);
+  PUT LIST(5, 5., 5.0, .5, 0005);
+  PUT SKIP LIST(1011B, 10.1B, 0B, -111B);
+  PUT SKIP LIST(3.14159, 100000, 999999999999999);
+END CONSTS;

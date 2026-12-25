@@ -1,0 +1,9 @@
+
+DISK 1 A->C
+DISK 2 A->B
+DISK 1 C->B
+DISK 3 A->C
+DISK 1 B->A
+DISK 2 B->C
+DISK 1 A->C
+        7

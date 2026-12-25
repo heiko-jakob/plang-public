@@ -1,0 +1,13 @@
+/* FIXED BINARY with a scale factor. */
+SCALBIN: PROCEDURE OPTIONS(MAIN);
+  DECLARE A FIXED BINARY(15,3), B FIXED BINARY(31,8), I FIXED BINARY;
+  A = 2.5;
+  B = A * 3;
+  PUT LIST(A, B, A + B);
+  I = B;
+  PUT SKIP LIST(I);
+  A = 2.99;
+  PUT LIST(A);
+  A = -0.125;
+  PUT LIST(A);
+END SCALBIN;

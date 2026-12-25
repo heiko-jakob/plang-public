@@ -1,0 +1,13 @@
+/* Operands with different base: decimal is converted to binary. */
+MIXBASE: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY(15) INIT(10), J FIXED BINARY(31),
+          D FIXED DECIMAL(5) INIT(25), E FIXED DECIMAL(5,2) INIT(2.50);
+  J = I + D;
+  PUT LIST(J, I + D, I * D);
+  J = I * E;
+  PUT SKIP LIST(J);
+  D = I + 1;
+  PUT LIST(D);
+  E = I;
+  PUT LIST(E);
+END MIXBASE;

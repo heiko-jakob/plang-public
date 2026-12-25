@@ -1,0 +1,10 @@
+/* ALLOCATE with SET, and a pointer in front of a BASED variable. */
+ALLOSET: PROCEDURE OPTIONS(MAIN);
+  DECLARE C CHARACTER(5) BASED(D), (D, P, Q) POINTER;
+  ALLOCATE C SET(P);
+  ALLOCATE C SET(Q);
+  P->C = 'FIRST';
+  Q->C = 'OTHER';
+  PUT LIST(P->C, Q->C, P = Q);
+  FREE P->C, Q->C;
+END ALLOSET;

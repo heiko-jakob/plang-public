@@ -1,0 +1,12 @@
+/* The operators & | and ¬, and their order against each other. */
+LOGICAL: PROCEDURE OPTIONS(MAIN);
+  DECLARE (T INIT('1'B), F INIT('0'B)) BIT(1);
+  PUT LIST(T & T, T & F, F & F);
+  PUT SKIP LIST(T | T, T | F, F | F);
+  PUT SKIP LIST(¬T, ¬F, T | T & F, (T | T) & F, ¬F & F);
+  PUT SKIP LIST('1100'B & '1010'B, '1100'B | '1010'B, ¬'1100'B);
+  PUT SKIP LIST('1111'B & '11'B, '1'B | '0001'B);
+  IF 1 < 2 & 3 < 4 THEN PUT SKIP LIST('AND');
+  IF 1 > 2 | 3 < 4 THEN PUT LIST('OR');
+  IF ¬(1 > 2) THEN PUT LIST('NOT');
+END LOGICAL;

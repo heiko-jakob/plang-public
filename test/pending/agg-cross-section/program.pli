@@ -1,0 +1,10 @@
+/* A * as subscript takes a whole row or column. */
+CROSS: PROCEDURE OPTIONS(MAIN);
+  DECLARE T(2,3) FIXED BINARY INIT(1, 2, 3, 4, 5, 6),
+          R(3) FIXED BINARY;
+  R = T(2,*);
+  PUT LIST(R);
+  T(*,2) = 0;
+  PUT SKIP LIST(T);
+  PUT SKIP LIST(T(*,3));
+END CROSS;

@@ -1,0 +1,13 @@
+/* The attributes that DECLARE leaves out get their defaults. */
+PARTATT: PROCEDURE OPTIONS(MAIN);
+  DECLARE A FIXED, B BINARY FIXED, C DECIMAL FIXED, D FIXED(7,2),
+          I DECIMAL FIXED, (K, L INITIAL(5)) FIXED BINARY;
+  A = 12345;
+  B = 12345;
+  C = 12.75;
+  D = 12.75;
+  I = 99999;
+  K = L;
+  PUT LIST(A, B, C, D, I);
+  PUT SKIP LIST(K, L);
+END PARTATT;

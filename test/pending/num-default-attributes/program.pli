@@ -1,0 +1,16 @@
+/* Without DECLARE, I to N are FIXED BINARY(15), so fractions are cut
+   off. All other names are FLOAT DECIMAL(6). */
+DEFATTR: PROCEDURE OPTIONS(MAIN);
+  I = 9.9;
+  N = -9.9;
+  PUT LIST(I, N);
+  J = 7;
+  J = J / 2;
+  PUT LIST(J);
+  A = 7;
+  M = A / 2 * 2;
+  PUT LIST(M);
+  H = 1.5;
+  M = H * 4;
+  PUT LIST(M);
+END DEFATTR;

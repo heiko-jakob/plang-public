@@ -1,0 +1,14 @@
+/* Nested loops. END with a label closes all groups inside that one
+   too. */
+DONEST: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I, J, N INIT(0)) FIXED BINARY;
+OUTER: DO I = 1 TO 3;
+    DO J = I TO 3;
+      N = N + 1;
+      PUT LIST(I * 10 + J);
+  END OUTER;
+  PUT SKIP LIST(N);
+  DO;
+    PUT LIST('SIMPLE GROUP');
+  END;
+END DONEST;

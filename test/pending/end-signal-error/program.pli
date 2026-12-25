@@ -1,0 +1,6 @@
+/* SIGNAL ERROR without an ON-unit ends the program. */
+ENDERR: PROCEDURE OPTIONS(MAIN);
+  PUT LIST('BEFORE');
+  SIGNAL ERROR;
+  PUT LIST('NEVER');
+END ENDERR;

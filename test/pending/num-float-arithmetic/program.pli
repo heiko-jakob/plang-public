@@ -1,0 +1,11 @@
+/* FLOAT arithmetic with values that have an exact result. */
+FLTARIT: PROCEDURE OPTIONS(MAIN);
+  DECLARE (X INIT(6), Y INIT(1.5)) FLOAT, I FIXED BINARY INIT(4),
+          D FIXED DECIMAL(3,1) INIT(2.5), L FLOAT DECIMAL(16) INIT(8);
+  PUT LIST(X + Y, X - Y, X * Y, X / Y);
+  PUT SKIP LIST(X + I, X * D, X + L, X ** 2, L ** (1 / 1));
+  I = X * Y;
+  PUT SKIP LIST(I);
+  I = -X / 4;
+  PUT LIST(I);
+END FLTARIT;

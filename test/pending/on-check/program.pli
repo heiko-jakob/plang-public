@@ -1,0 +1,9 @@
+/* CHECK writes a variable whenever it changes, and labels that are
+   passed. */
+(CHECK(I, HERE)): ONCHK: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  I = 5;
+  I = I + 1;
+HERE:
+  PUT SKIP LIST('END');
+END ONCHK;

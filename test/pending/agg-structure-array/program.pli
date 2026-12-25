@@ -1,0 +1,16 @@
+/* Arrays of structures, and arrays in structures. */
+STRARR: PROCEDURE OPTIONS(MAIN);
+  DECLARE 1 S(2),
+            2 N FIXED BINARY,
+            2 V(2) FIXED BINARY,
+          (I, J) FIXED BINARY;
+  DO I = 1 TO 2;
+    S(I).N = I;
+    DO J = 1 TO 2;
+      S(I).V(J) = I * 10 + J;
+    END;
+  END;
+  PUT LIST(S.N);
+  PUT SKIP LIST(S.V(1,2), S(2).V(1), V(2,2));
+  PUT SKIP LIST(S(2));
+END STRARR;

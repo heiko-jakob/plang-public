@@ -1,0 +1,14 @@
+/* CHARACTER variables are filled with blanks, or cut off at the
+   right. */
+CHARS: PROCEDURE OPTIONS(MAIN);
+  DECLARE C CHARACTER(5), D CHAR(3), E CHAR(1);
+  C = 'AB';
+  PUT LIST('*' || C || '*');
+  C = 'ABCDEFGH';
+  PUT LIST('*' || C || '*');
+  D = C;
+  E = C;
+  PUT LIST('*' || D || '*', '*' || E || '*');
+  C = '';
+  PUT LIST('*' || C || '*');
+END CHARS;

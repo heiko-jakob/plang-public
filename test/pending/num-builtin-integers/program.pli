@@ -1,0 +1,7 @@
+/* Built-in functions for arithmetic, with whole numbers. */
+BLTINT: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I INIT(-17), J INIT(5)) FIXED BINARY(31);
+  PUT LIST(ABS(I), ABS(J), SIGN(I), SIGN(J), SIGN(0));
+  PUT SKIP LIST(MOD(17, 5), MOD(I, J), MOD(J, J));
+  PUT SKIP LIST(MIN(I, J), MAX(I, J), MAX(1, 9, 4), MIN(3, 2, 1));
+END BLTINT;

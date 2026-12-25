@@ -1,0 +1,7 @@
+/* One statement can assign to several variables. Each gets the value
+   converted to its own attributes. */
+MULTASG: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY, D FIXED DECIMAL(5,2), C CHARACTER(12);
+  I, D, C = 12.75;
+  PUT LIST(I, D, '*' || C || '*');
+END MULTASG;

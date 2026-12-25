@@ -1,0 +1,26 @@
+/* GO TO out of a block and out of nested procedures. */
+GOOUT: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  BEGIN;
+    PUT LIST('BLOCK');
+    GO TO AFTER;
+  END;
+  PUT LIST('NEVER');
+AFTER:
+  I = 0;
+AGAIN:
+  I = I + 1;
+  CALL OUTER;
+  PUT LIST('NEVER');
+BACK:
+  PUT LIST('BACK', I);
+  IF I < 2 THEN GO TO AGAIN;
+OUTER: PROCEDURE;
+    CALL INNER;
+    PUT LIST('NEVER');
+INNER: PROCEDURE;
+      PUT SKIP LIST('INNER');
+      GO TO BACK;
+    END INNER;
+  END OUTER;
+END GOOUT;

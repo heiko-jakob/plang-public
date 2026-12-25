@@ -1,0 +1,17 @@
+/* The start, TO and BY expressions count as they were at the start of
+   the loop. The loop may change its variable. */
+DOONCE: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I, N INIT(3), S INIT(1)) FIXED BINARY;
+  DO I = S TO N BY S;
+    N = 100;
+    S = 50;
+    PUT LIST(I);
+  END;
+  PUT SKIP LIST(I, N, S);
+  PUT SKIP;
+  DO I = 1 TO 10;
+    PUT LIST(I);
+    I = I + 3;
+  END;
+  PUT LIST(I);
+END DOONCE;

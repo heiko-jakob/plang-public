@@ -68,6 +68,9 @@ The original compiler still runs, on MVS 3.8j in an emulator.
 stores what they write next to what Plang has to write.
 [`test/run/REFERENCE.md`](test/run/REFERENCE.md) lists the differences.
 
+`test/pending` holds programs for the parts of PL/I (F) that Plang cannot compile
+yet, with the results of the original compiler.
+
 ## Folders
 
 | Folder | Content |
@@ -81,6 +84,7 @@ stores what they write next to what Plang has to write.
 | `runtime/` | libplang, the library every compiled program is linked with |
 | `test/compiler/` | Trees, LLVM IR and error messages |
 | `test/run/` | Programs that are run on all three targets |
+| `test/pending/` | Programs for later, not part of the automatic tests |
 | `scripts/` | Everyday commands |
 
 ## Where output goes

@@ -1,0 +1,19 @@
+/* %IF chooses source text, %DO repeats it, %GO TO skips it. */
+MACIF: PROCEDURE OPTIONS(MAIN);
+%DECLARE (DEBUG, I) FIXED;
+%DEBUG = 1;
+%IF DEBUG = 1 %THEN %DO;
+  PUT LIST('DEBUG');
+%END;
+%ELSE %DO;
+  PUT LIST('NO DEBUG');
+%END;
+  PUT SKIP;
+%DO I = 1 TO 3;
+  PUT LIST(I * 10);
+%END;
+%GO TO LAST;
+  PUT LIST('NEVER');
+%LAST: ;
+  PUT LIST('LAST');
+END MACIF;

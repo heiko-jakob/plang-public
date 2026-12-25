@@ -1,0 +1,13 @@
+/* DEFINED gives the same storage a second name. */
+DEFND: PROCEDURE OPTIONS(MAIN);
+  DECLARE T(2,3) FIXED BINARY INIT(1, 2, 3, 4, 5, 6),
+          U(2,3) FIXED BINARY DEFINED T,
+          D(2) FIXED BINARY DEFINED T(1SUB,1SUB),
+          C CHARACTER(6) INIT('ABCDEF'),
+          P CHARACTER(2) DEFINED C POSITION(3);
+  U(1,1) = 100;
+  PUT LIST(T);
+  PUT SKIP LIST(D);
+  P = '12';
+  PUT SKIP LIST(C);
+END DEFND;

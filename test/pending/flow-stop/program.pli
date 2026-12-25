@@ -1,0 +1,10 @@
+/* STOP ends the program from inside a procedure. */
+STOPS: PROCEDURE OPTIONS(MAIN);
+  PUT LIST('BEFORE');
+  CALL INNER;
+  PUT LIST('NEVER');
+INNER: PROCEDURE;
+    PUT LIST('INNER');
+    STOP;
+  END INNER;
+END STOPS;

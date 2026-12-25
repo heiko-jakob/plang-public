@@ -1,0 +1,12 @@
+/* Repeated formats, a format list that is used again, and items left
+   over. */
+EDITR: PROCEDURE OPTIONS(MAIN);
+  DECLARE A(6) FIXED BINARY INIT(1, 2, 3, 4, 5, 6),
+          N FIXED BINARY INIT(4);
+  PUT EDIT(A) (F(3));
+  PUT SKIP EDIT(A) (3 F(3), SKIP, 3 F(5));
+  PUT SKIP EDIT(A) (2 (F(2), A(4), F(2)));
+  PUT SKIP EDIT((A(I) DO I = 1 TO 2)) (F(N), F(N + 1), X(50));
+  PUT EDIT('END') (A);
+  PUT SKIP EDIT('A', 1, 'B', 2) (A, F(2));
+END EDITR;

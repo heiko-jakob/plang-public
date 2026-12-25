@@ -1,0 +1,5 @@
+
+        1                       1               BOTH ONE                BOTH                    EQUAL
+        1                       2               ONLY I                  LESS
+        2                       1               I IS TWO                GREATER
+        2                       2               I IS TWO                EQUAL

@@ -1,0 +1,19 @@
+/* Conversions between bit strings, numbers and characters. */
+CONVBIT: PROCEDURE OPTIONS(MAIN);
+  DECLARE B BIT(8), I FIXED BINARY, C CHARACTER(8), B4 BIT(4);
+  I = '1101'B;
+  PUT LIST(I);
+  B = '101';
+  PUT LIST(B);
+  C = '1100'B;
+  PUT LIST('*' || C || '*');
+  B = 5;
+  PUT LIST(B);
+  B4 = '110111'B;
+  PUT LIST(B4);
+  I = 5;
+  B = I;
+  PUT SKIP LIST(B);
+  B = BIT(I, 8);
+  PUT LIST(B, '1'B + 1);
+END CONVBIT;

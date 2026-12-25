@@ -1,0 +1,13 @@
+/* SIGNAL ERROR runs the ON-unit for ERROR, which can go on elsewhere.
+   */
+ONERR: PROCEDURE OPTIONS(MAIN);
+  ON ERROR BEGIN;
+    ON ERROR SYSTEM;
+    PUT LIST('ERROR');
+    GO TO NEXT;
+  END;
+  SIGNAL ERROR;
+  PUT LIST('NEVER');
+NEXT:
+  PUT SKIP LIST('END');
+END ONERR;

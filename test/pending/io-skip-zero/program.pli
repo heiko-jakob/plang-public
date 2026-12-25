@@ -1,0 +1,6 @@
+/* SKIP(0) goes back to the start of the same line. */
+SKIP0: PROCEDURE OPTIONS(MAIN);
+  PUT SKIP LIST('UNDERLINED');
+  PUT SKIP(0) LIST('__________');
+  PUT SKIP LIST('NEXT');
+END SKIP0;

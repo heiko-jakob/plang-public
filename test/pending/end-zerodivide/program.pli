@@ -1,0 +1,8 @@
+/* A condition without an ON-unit writes a message and ends the
+   program. */
+ENDZDIV: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I INIT(1), Z INIT(0)) FIXED BINARY;
+  PUT LIST('BEFORE');
+  I = I / Z;
+  PUT LIST('NEVER');
+END ENDZDIV;

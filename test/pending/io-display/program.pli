@@ -1,0 +1,7 @@
+/* DISPLAY with variables and expressions. */
+DISPL: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY INIT(5), C CHARACTER(6) INIT('AB');
+  DISPLAY(C || '*');
+  DISPLAY('I IS' || I);
+  DISPLAY(I);
+END DISPL;

@@ -1,0 +1,8 @@
+/* Character pictures. */
+PICCHAR: PROCEDURE OPTIONS(MAIN);
+  DECLARE A PICTURE'AAA99', B PICTURE'XXX', C PICTURE'(3)X(2)9';
+  A = 'ABC12';
+  B = '?-1';
+  C = 'X Y34';
+  PUT LIST(A, B, C, LENGTH(A));
+END PICCHAR;

@@ -1,0 +1,16 @@
+/* Numbers assigned to character variables. */
+NUMCHAR: PROCEDURE OPTIONS(MAIN);
+  DECLARE C CHARACTER(15), V CHARACTER(20) VARYING,
+          I FIXED BINARY INIT(-42), D FIXED DECIMAL(5,2) INIT(1.5);
+  C = I;
+  PUT LIST('*' || C || '*');
+  C = D;
+  PUT SKIP LIST('*' || C || '*');
+  V = I;
+  PUT SKIP LIST('*' || V || '*', LENGTH(V));
+  V = D;
+  PUT SKIP LIST('*' || V || '*', LENGTH(V));
+  V = 7;
+  PUT SKIP LIST('*' || V || '*', LENGTH(V));
+  PUT SKIP LIST('*' || I || '*');
+END NUMCHAR;

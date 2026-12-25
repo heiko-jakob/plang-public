@@ -1,0 +1,18 @@
+/* FIXED DECIMAL variables: the scale of sums and products, and
+   cutting off digits in assignments. */
+FIXDEC: PROCEDURE OPTIONS(MAIN);
+  DECLARE A FIXED DECIMAL(5,2), B FIXED DECIMAL(5,2),
+          C FIXED DECIMAL(3), D FIXED DECIMAL(7,4),
+          E FIXED DECIMAL(5,3);
+  A = 123.45;
+  B = -0.55;
+  PUT LIST(A, B, A + B, A - B, A * B);
+  C = A;
+  D = A;
+  E = 0.0019;
+  PUT SKIP LIST(C, D, E);
+  C = -7.99;
+  A = .129;
+  PUT SKIP LIST(C, A);
+  PUT SKIP LIST(1.5 + 2.25, 1.5 * 2.25, 100 - 0.01);
+END FIXDEC;

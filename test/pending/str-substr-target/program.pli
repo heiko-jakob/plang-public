@@ -1,0 +1,15 @@
+/* SUBSTR on the left side changes a part of a variable. */
+SUBTARG: PROCEDURE OPTIONS(MAIN);
+  DECLARE C CHARACTER(8) INIT('ABCDEFGH'), B BIT(8) INIT((8)'0'B),
+          V CHARACTER(8) VARYING INIT('VWXYZ');
+  SUBSTR(C, 3, 2) = '12';
+  PUT LIST(C);
+  SUBSTR(C, 5, 3) = '9';
+  PUT LIST(C || '*');
+  SUBSTR(C, 7) = 'LONG';
+  PUT LIST(C);
+  SUBSTR(V, 2, 1) = '-';
+  PUT LIST(V, LENGTH(V));
+  SUBSTR(B, 4, 2) = '11'B;
+  PUT SKIP LIST(B);
+END SUBTARG;

@@ -1,0 +1,8 @@
+/* Pictures with an exponent. */
+PICFLT: PROCEDURE OPTIONS(MAIN);
+  DECLARE A PICTURE'9V.999ES99';
+  A = 1234.5;
+  PUT LIST(A);
+  A = 0.05;
+  PUT LIST(A);
+END PICFLT;

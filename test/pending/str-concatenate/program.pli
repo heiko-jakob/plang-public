@@ -1,0 +1,9 @@
+/* The operator || joins strings, before comparisons and after
+   arithmetic. */
+CONCAT: PROCEDURE OPTIONS(MAIN);
+  DECLARE A CHARACTER(3) INIT('AB'), B BIT(3) INIT('101'B);
+  PUT LIST('ONE' || 'TWO' || 'THREE');
+  PUT LIST(A || A || '*');
+  PUT SKIP LIST(B || '01'B, B || B);
+  IF 'A' || 'B' = 'AB' THEN PUT SKIP LIST('EQUAL');
+END CONCAT;

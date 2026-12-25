@@ -1,0 +1,13 @@
+/* Operations on whole arrays, element by element. */
+ARREXPR: PROCEDURE OPTIONS(MAIN);
+  DECLARE (A(3) INIT(1, 2, 3), B(3) INIT(10, 20, 30),
+          C(3)) FIXED BINARY;
+  C = A + B;
+  PUT LIST(C);
+  C = A * 2 + 1;
+  PUT SKIP LIST(C);
+  C = 0;
+  PUT SKIP LIST(C);
+  C = -B;
+  PUT SKIP LIST(C, A < 2);
+END ARREXPR;

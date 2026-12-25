@@ -1,0 +1,14 @@
+/* FIXED BINARY division keeps a fraction. The assignment cuts it off.
+   */
+BINDIV: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I INIT(7), J INIT(2), K) FIXED BINARY(15);
+  K = I / J;
+  PUT LIST(K);
+  K = -I / J;
+  PUT LIST(K);
+  K = (I / J) * J;
+  PUT LIST(K);
+  K = 0;
+  K = K / J;
+  PUT LIST(K);
+END BINDIV;

@@ -1,0 +1,19 @@
+/* Character values used as numbers. */
+CHARNUM: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY, D FIXED DECIMAL(7,2), C CHARACTER(8);
+  I = '123';
+  PUT LIST(I);
+  C = '  -45.6 ';
+  D = C;
+  PUT LIST(D);
+  I = C;
+  PUT LIST(I);
+  I = '';
+  PUT LIST(I);
+  D = '1.25E2';
+  PUT LIST(D);
+  I = '12' + 1;
+  PUT SKIP LIST(I);
+  I = '101B';
+  PUT LIST(I);
+END CHARNUM;

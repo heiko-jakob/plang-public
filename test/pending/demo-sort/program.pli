@@ -1,0 +1,21 @@
+/* A small program: sorting words from the input. */
+SORTS: PROCEDURE OPTIONS(MAIN);
+  DECLARE W(10) CHARACTER(8), T CHARACTER(8), (I, J,
+          N INIT(0)) FIXED BIN;
+  ON ENDFILE(SYSIN) GO TO SORT;
+  DO I = 1 TO 10;
+    GET LIST(W(I));
+    N = I;
+  END;
+SORT:
+  DO I = 1 TO N - 1;
+    DO J = I + 1 TO N;
+      IF W(J) < W(I) THEN DO;
+        T = W(I);
+        W(I) = W(J);
+        W(J) = T;
+      END;
+    END;
+  END;
+  PUT EDIT((W(I) DO I = 1 TO N)) (A, SKIP);
+END SORTS;

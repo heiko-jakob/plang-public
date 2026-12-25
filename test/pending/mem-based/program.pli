@@ -1,0 +1,14 @@
+/* BASED variables, pointers, ADDR and NULL. */
+BASED1: PROCEDURE OPTIONS(MAIN);
+  DECLARE (P, Q) POINTER, B FIXED BINARY BASED(P),
+          (X INIT(5), Y INIT(6)) FIXED BINARY, (ADDR, NULL) BUILTIN;
+  P = ADDR(X);
+  PUT LIST(B);
+  B = 50;
+  Q = ADDR(Y);
+  PUT LIST(X, Q->B);
+  P = Q;
+  PUT LIST(B, P = Q);
+  P = NULL;
+  PUT SKIP LIST(P = NULL, Q = NULL);
+END BASED1;

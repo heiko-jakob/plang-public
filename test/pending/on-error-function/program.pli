@@ -1,0 +1,10 @@
+/* A wrong argument of a mathematical function raises ERROR. PL/I (F)
+   writes its own message first. */
+FUNERR: PROCEDURE OPTIONS(MAIN);
+  DECLARE X FLOAT INIT(-1), ONCODE BUILTIN;
+  ON ERROR BEGIN; PUT LIST(ONCODE); GO TO DONE; END;
+  X = SQRT(X);
+  PUT LIST('NEVER');
+DONE:
+  PUT SKIP LIST('END');
+END FUNERR;

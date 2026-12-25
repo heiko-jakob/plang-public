@@ -1,0 +1,14 @@
+/* With an ENTRY declaration, arguments are converted to the
+   attributes of the parameters. The converted value is a copy. */
+ENTCONV: PROCEDURE OPTIONS(MAIN);
+  DECLARE SHOW ENTRY(FIXED BINARY(31), CHARACTER(5)),
+          D FIXED DECIMAL(5,2) INIT(12.75);
+  CALL SHOW(D, 'AB');
+  CALL SHOW(7, 'ABCDEFG');
+  PUT SKIP LIST(D);
+SHOW: PROCEDURE(N, S);
+    DECLARE N FIXED BINARY(31), S CHARACTER(5);
+    PUT SKIP LIST(N, '*' || S || '*');
+    N = 0;
+  END SHOW;
+END ENTCONV;

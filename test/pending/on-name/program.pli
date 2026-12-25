@@ -1,0 +1,7 @@
+/* NAME is raised by an unknown name in the input of GET DATA. */
+ONNAME: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I, J) FIXED BINARY INIT(0), DATAFIELD BUILTIN;
+  ON NAME(SYSIN) PUT LIST('NAME', '*' || DATAFIELD || '*');
+  GET DATA(I, J);
+  PUT SKIP LIST(I, J);
+END ONNAME;

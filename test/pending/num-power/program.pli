@@ -1,0 +1,16 @@
+/* Raising integers to a power. The operator ** comes before a sign,
+   and goes from right to left. */
+POWER: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I INIT(3), K) FIXED BINARY(31);
+  K = I ** 2;
+  PUT LIST(K);
+  K = 2 ** 10;
+  PUT LIST(K);
+  K = -I ** 2;
+  PUT LIST(K);
+  K = 2 ** I ** 2;
+  PUT LIST(K);
+  K = (-2) ** 3;
+  PUT LIST(K);
+  PUT SKIP LIST(2 ** 5, I ** 3, 1.5 ** 2);
+END POWER;

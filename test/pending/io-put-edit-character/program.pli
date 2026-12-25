@@ -1,0 +1,9 @@
+/* PUT EDIT with A, B, X and COLUMN. */
+EDITA: PROCEDURE OPTIONS(MAIN);
+  PUT EDIT('ABC', 'DEF') (A, A);
+  PUT SKIP EDIT('ABC', 'DEF', 'GHIJK') (A(5), X(2), A(5), A(3));
+  PUT SKIP EDIT('101'B, '11'B) (B, X(1), B(4));
+  PUT EDIT('*') (A);
+  PUT SKIP EDIT('LEFT', 'RIGHT') (COLUMN(5), A, COLUMN(20), A);
+  PUT EDIT('NEXT LINE') (COLUMN(3), A);
+END EDITA;
