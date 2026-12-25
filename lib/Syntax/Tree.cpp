@@ -9,17 +9,30 @@ public:
   Dumper(const Source &source, llvm::raw_ostream &out)
       : source(source), out(out) {}
 
+  // Each statement is one line, followed by its parts and inner statements,
+  // which are indented further.
+  void body(const Body &statements) {
+    ++depth;
+    for (const Statement &statement : statements) {
+      for (const Name &label : statement.labels)
+        begin("label ") << label.text << at(label.loc) << '\n';
+      loc = statement.loc;
+      std::visit(*this, statement.content);
+    }
+    --depth;
+  }
+
   void operator()(const Assign &assign) {
-    out << "  assign" << at(assign.loc) << '\n';
+    title("assign");
     for (const Expression &target : assign.targets)
-      line("target", target);
-    line("value", assign.value);
+      part("target", target);
+    part("value", assign.value);
   }
 
   void operator()(const Declare &declare) {
-    out << "  declare" << at(declare.loc) << '\n';
+    title("declare");
     for (const Declare::Item &item : declare.items) {
-      out << "    " << item.name.text << at(item.name.loc);
+      begin("  ") << item.name.text << at(item.name.loc);
       for (const Declare::Attribute &attribute : item.attributes) {
         out << ' ' << attribute.name.text;
         arguments(attribute.arguments);
@@ -29,21 +42,58 @@ public:
   }
 
   void operator()(const Display &display) {
-    out << "  display" << at(display.loc) << '\n';
-    line("value", display.message);
+    title("display");
+    part("value", display.message);
+  }
+
+  void operator()(const Empty &) { title("empty"); }
+
+  void operator()(const GoTo &jump) {
+    begin("go to ") << jump.label.text << at(loc) << '\n';
+  }
+
+  void operator()(const Group &group) {
+    title("do");
+    if (group.condition)
+      part("while", *group.condition);
+    if (group.variable)
+      part("variable", *group.variable);
+    for (const Group::Specification &specification : group.specifications) {
+      part("from", specification.from);
+      if (specification.to)
+        part("to", *specification.to);
+      if (specification.by)
+        part("by", *specification.by);
+      if (specification.condition)
+        part("while", *specification.condition);
+    }
+    body(group.body);
+  }
+
+  void operator()(const If &branch) {
+    title("if");
+    part("condition", branch.condition);
+    body(branch.thenBody);
+    if (!branch.elseBody.empty()) {
+      begin("else\n");
+      body(branch.elseBody);
+    }
   }
 
   void operator()(const Put &put) {
-    out << "  put" << at(put.loc) << '\n';
+    title("put");
     if (put.file)
-      out << "    file " << put.file->text << at(put.file->loc) << '\n';
+      begin("  file ") << put.file->text << at(put.file->loc) << '\n';
     if (put.lines)
-      line("skip", *put.lines);
+      part("skip", *put.lines);
     else if (put.skip)
-      out << "    skip\n";
+      begin("  skip\n");
     for (const Expression &item : put.items)
-      line("item", item);
+      part("item", item);
   }
+
+  void operator()(const Return &) { title("return"); }
+  void operator()(const Stop &) { title("stop"); }
 
   std::string at(Loc loc) const {
     LineColumn position = source.position(loc);
@@ -52,8 +102,14 @@ public:
   }
 
 private:
-  void line(const char *what, const Expression &value) {
-    out << "    " << what << ' ';
+  llvm::raw_ostream &begin(const char *text) {
+    return out.indent(2 * depth) << text;
+  }
+
+  void title(const char *name) { begin(name) << at(loc) << '\n'; }
+
+  void part(const char *what, const Expression &value) {
+    begin("  ") << what << ' ';
     expression(value);
     out << at(value.loc) << '\n';
   }
@@ -63,6 +119,9 @@ private:
     switch (value.kind) {
     case Expression::String:
       out << '\'' << value.text << '\'';
+      break;
+    case Expression::Bits:
+      out << '\'' << value.text << "'B";
       break;
     case Expression::Number:
       out << value.text;
@@ -100,6 +159,8 @@ private:
 
   const Source &source;
   llvm::raw_ostream &out;
+  unsigned depth = 0;
+  Loc loc = 0; // of the current statement
 };
 } // namespace
 
@@ -108,6 +169,5 @@ void syntax::dump(const Procedure &procedure, const Source &source,
   Dumper dumper(source, out);
   out << "procedure " << procedure.name.text << dumper.at(procedure.name.loc)
       << '\n';
-  for (const Statement &statement : procedure.body)
-    std::visit(dumper, statement);
+  dumper.body(procedure.body);
 }

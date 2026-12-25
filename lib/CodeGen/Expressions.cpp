@@ -19,8 +19,8 @@ void Generator::raiseIf(llvm::Value *condition, const char *name, Loc loc) {
   builder.CreateCondBr(condition, raise, next);
   builder.SetInsertPoint(raise);
   LineColumn position = source.position(loc);
-  std::string where =
-      sys::path::filename(source.name()).str() + ":" + std::to_string(position.line);
+  std::string where = sys::path::filename(source.name()).str() + ":" +
+                      std::to_string(position.line);
   call("plang_raise", {builder.CreateGlobalString(name, "condition"),
                        builder.CreateGlobalString(where, "where")})
       ->setDoesNotReturn();
@@ -55,7 +55,8 @@ struct Factors {
       divide = powerOf(to.binary, std::max(-up, 0));
       return;
     }
-    auto product = [](const plang::Type &first, int up, const plang::Type &second, int down) {
+    auto product = [](const plang::Type &first, int up,
+                      const plang::Type &second, int down) {
       APInt left = powerOf(first.binary, std::max(up, 0));
       APInt right = powerOf(second.binary, std::max(down, 0));
       unsigned width = left.getBitWidth() + right.getBitWidth();
@@ -99,10 +100,10 @@ llvm::Value *Generator::checkFixed(llvm::Value *value, const Type &type,
     unsigned width = value->getType()->getIntegerBitWidth();
     int64_t most = type.binary ? INT32_MAX : 999999999999999;
     int64_t least = type.binary ? INT32_MIN : -most;
-    llvm::Value *over = builder.CreateICmpSGT(
-        value, builder.getInt(APInt(width, most, true)));
-    llvm::Value *under = builder.CreateICmpSLT(
-        value, builder.getInt(APInt(width, least, true)));
+    llvm::Value *over =
+        builder.CreateICmpSGT(value, builder.getInt(APInt(width, most, true)));
+    llvm::Value *under =
+        builder.CreateICmpSLT(value, builder.getInt(APInt(width, least, true)));
     raiseIf(builder.CreateOr(over, under), "FIXEDOVERFLOW", loc);
   }
   return builder.CreateTrunc(value, builder.getInt64Ty());
@@ -224,7 +225,8 @@ llvm::Value *Generator::fixedOperation(const Expression &source) {
     return checkFixed(left, type, source.loc);
   }
   case Expression::Multiply: {
-    llvm::Type *wide = type.binary ? builder.getInt64Ty() : builder.getInt128Ty();
+    llvm::Type *wide =
+        type.binary ? builder.getInt64Ty() : builder.getInt128Ty();
     return checkFixed(builder.CreateMul(builder.CreateSExt(left, wide),
                                         builder.CreateSExt(right, wide)),
                       type, source.loc);
@@ -298,10 +300,10 @@ llvm::Value *Generator::floatOperation(const Expression &source) {
   }
   case Expression::Power: {
     // The logarithm of the base is needed, so it cannot be negative.
-    llvm::Value *invalid = builder.CreateOr(
-        builder.CreateFCmpOLT(left, zero),
-        builder.CreateAnd(builder.CreateFCmpOEQ(left, zero),
-                          builder.CreateFCmpOLE(right, zero)));
+    llvm::Value *invalid =
+        builder.CreateOr(builder.CreateFCmpOLT(left, zero),
+                         builder.CreateAnd(builder.CreateFCmpOEQ(left, zero),
+                                           builder.CreateFCmpOLE(right, zero)));
     raiseIf(invalid, "ERROR", loc);
     right = builder.CreateFPExt(right, builder.getDoubleTy());
     break;
@@ -315,6 +317,44 @@ llvm::Value *Generator::floatOperation(const Expression &source) {
   return checkFloat(builder.CreateFPCast(result, type), loc);
 }
 
+llvm::Value *Generator::comparison(const Expression &source) {
+  const Type &first = source.operands[0]->type;
+  const Type &second = source.operands[1]->type;
+  llvm::Value *left = number(*source.operands[0]);
+  llvm::Value *right = number(*source.operands[1]);
+  bool isFloat = first.kind == Type::Float;
+  if (first.kind == Type::Fixed && first.scale != second.scale) {
+    // The points are aligned at the longer fraction.
+    Type common = first.scale > second.scale ? first : second;
+    unsigned width = std::max(Factors(first, common).width(bits(first) + 1),
+                              Factors(second, common).width(bits(second) + 1));
+    left = rescale(left, first, common, width);
+    right = rescale(right, second, common, width);
+  }
+  bool isBit = first.kind == Type::Bit;
+  auto compare = [&](CmpInst::Predicate forFixed, CmpInst::Predicate forBit,
+                     CmpInst::Predicate forFloat) {
+    return isFloat ? builder.CreateFCmp(forFloat, left, right)
+                   : builder.CreateICmp(isBit ? forBit : forFixed, left, right);
+  };
+  switch (source.operation) {
+  case Expression::Equal:
+    return compare(CmpInst::ICMP_EQ, CmpInst::ICMP_EQ, CmpInst::FCMP_OEQ);
+  case Expression::NotEqual:
+    return compare(CmpInst::ICMP_NE, CmpInst::ICMP_NE, CmpInst::FCMP_UNE);
+  case Expression::Less:
+    return compare(CmpInst::ICMP_SLT, CmpInst::ICMP_ULT, CmpInst::FCMP_OLT);
+  case Expression::LessEqual:
+    return compare(CmpInst::ICMP_SLE, CmpInst::ICMP_ULE, CmpInst::FCMP_OLE);
+  case Expression::Greater:
+    return compare(CmpInst::ICMP_SGT, CmpInst::ICMP_UGT, CmpInst::FCMP_OGT);
+  case Expression::GreaterEqual:
+    return compare(CmpInst::ICMP_SGE, CmpInst::ICMP_UGE, CmpInst::FCMP_OGE);
+  default:
+    llvm_unreachable("not a comparison");
+  }
+}
+
 Generator::Value Generator::expression(const Expression &source) {
   const Type &type = source.type;
   switch (source.operation) {
@@ -323,6 +363,8 @@ Generator::Value Generator::expression(const Expression &source) {
       return {builder.getInt64(source.integer)};
     if (type.kind == Type::Float)
       return {ConstantFP::get(floatType(type), source.real)};
+    if (type.kind == Type::Bit)
+      return {builder.getInt1(source.integer)};
     return {builder.CreateGlobalString(source.text, "text", 0, &module,
                                        /*AddNull=*/false),
             builder.getInt64(source.text.size())};
@@ -336,6 +378,18 @@ Generator::Value Generator::expression(const Expression &source) {
   case Expression::Convert: {
     const Type &from = source.operands[0]->type;
     llvm::Value *value = number(*source.operands[0]);
+    if (from.kind == Type::Bit && type.kind == Type::Fixed)
+      return {builder.CreateZExt(value, builder.getInt64Ty())};
+    if (from.kind == Type::Bit) {
+      // DISPLAY writes 1, but PUT LIST writes '1'B.
+      bool quoted = type.length == 4;
+      auto text = [&](const char *value) {
+        return builder.CreateGlobalString(value, "bit", 0, &module, false);
+      };
+      return {builder.CreateSelect(value, text(quoted ? "'1'B" : "1"),
+                                   text(quoted ? "'0'B" : "0")),
+              builder.getInt64(type.length)};
+    }
     if (type.kind == Type::Character)
       return toCharacter(value, from, type);
     value = convert(value, from, type);
@@ -353,6 +407,24 @@ Generator::Value Generator::expression(const Expression &source) {
     return {builder.CreateSub(builder.CreateZExt(above, integer),
                               builder.CreateZExt(below, integer))};
   }
+  case Expression::Equal:
+  case Expression::NotEqual:
+  case Expression::Less:
+  case Expression::LessEqual:
+  case Expression::Greater:
+  case Expression::GreaterEqual:
+    return {comparison(source)};
+  case Expression::And:
+  case Expression::Or: {
+    // PL/I does not promise an order, so both sides are always calculated.
+    llvm::Value *left = number(*source.operands[0]);
+    llvm::Value *right = number(*source.operands[1]);
+    return {source.operation == Expression::And
+                ? builder.CreateAnd(left, right)
+                : builder.CreateOr(left, right)};
+  }
+  case Expression::Not:
+    return {builder.CreateNot(number(*source.operands[0]))};
   default:
     return {type.kind == Type::Fixed ? fixedOperation(source)
                                      : floatOperation(source)};

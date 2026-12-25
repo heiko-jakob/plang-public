@@ -39,15 +39,33 @@ struct Expression {
     Mod,
     Minimum,
     Maximum,
+    // The results are Bit(1). The operands of a comparison have the same base.
+    Equal,
+    NotEqual,
+    Less,
+    LessEqual,
+    Greater,
+    GreaterEqual,
+    And,
+    Or,
+    Not,
   };
   Operation operation;
   Type type;
   Loc loc;
   std::vector<ExpressionPtr> operands;
-  int64_t integer = 0; // Fixed constant, without its point
+  int64_t integer = 0; // Fixed or Bit constant, without its point
   double real = 0;     // Float constant
   std::string text;    // Character constant
   const Variable *variable = nullptr;
+};
+
+struct Statement;
+using Body = std::vector<Statement>;
+
+// The place of a label, and the target of GoTo.
+struct Label {
+  std::string name;
 };
 
 struct Assign {
@@ -78,13 +96,44 @@ struct PutList {
   ExpressionPtr value;
 };
 
-using Statement = std::variant<Assign, Display, PutSkip, PutList>;
+struct GoTo {
+  const Label *label;
+};
+
+struct If {
+  ExpressionPtr condition;
+  Body thenBody, elseBody;
+};
+
+// The specifications of a DO statement, one after the other. For each, "start"
+// sets the variable, then the body runs as long as the condition holds, with
+// "next" after each round. Without "next", the body runs at most once.
+struct Loop {
+  struct Specification {
+    Body start;
+    ExpressionPtr condition; // none: always true
+    bool repeats;
+    Body next;
+  };
+  std::vector<Specification> specifications;
+  Body body;
+};
+
+struct Return {};
+struct Stop {};
+
+struct Statement {
+  std::variant<Assign, Display, GoTo, If, const Label *, Loop, PutList, PutSkip,
+               Return, Stop>
+      content;
+};
 
 struct Program {
   std::string name;
   std::vector<File> files;
   std::vector<std::unique_ptr<Variable>> variables;
-  std::vector<Statement> body;
+  std::vector<std::unique_ptr<Label>> labels;
+  Body body;
 };
 
 void dump(const Program &program, llvm::raw_ostream &out);

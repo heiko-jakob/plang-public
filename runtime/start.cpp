@@ -10,6 +10,11 @@ int main() {
   return 0;
 }
 
+void plang_stop() {
+  plangCloseFiles();
+  exit(0);
+}
+
 // Ends the program after an error, with the message already written.
 [[noreturn]] static void fail() {
   static bool failing = false;

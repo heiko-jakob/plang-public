@@ -10,11 +10,10 @@ using llvm::StringRef;
 // Statements of PL/I (F) that Plang does not know yet, for better messages.
 static bool isLaterStatement(StringRef name) {
   static const llvm::StringSet<> names = {
-      "ALLOCATE", "BEGIN",   "CALL",    "CLOSE", "DELAY",    "DELETE",  "DO",      "ENTRY", "EXIT",   "FORMAT",
-      "FREE",     "GET",     "GO",      "GOTO",  "IF",     "LOCATE",
-      "ON",       "OPEN",    "PROC",    "PROCEDURE", "READ",
-      "RETURN",   "REVERT",  "REWRITE", "SIGNAL", "STOP",  "UNLOCK",
-      "WAIT",     "WRITE"};
+      "ALLOCATE", "BEGIN",  "CALL",   "CLOSE",     "DELAY", "DELETE",
+      "ENTRY",    "EXIT",   "FORMAT", "FREE",      "GET",   "LOCATE",
+      "ON",       "OPEN",   "PROC",   "PROCEDURE", "READ",  "REVERT",
+      "REWRITE",  "SIGNAL", "UNLOCK", "WAIT",      "WRITE"};
   return names.contains(name);
 }
 
@@ -42,23 +41,23 @@ static StringRef fullAttribute(StringRef name) {
 // Attributes are known by their full form here.
 static bool isAttribute(StringRef name) {
   static const llvm::StringSet<> names = {
-      "AUTOMATIC", "BINARY", "DECIMAL",  "FILE",   "FIXED", "FLOAT",
-      "INITIAL",   "OUTPUT", "INTERNAL", "PRINT",  "REAL",  "STREAM"};
+      "AUTOMATIC", "BINARY", "DECIMAL",  "FILE",  "FIXED", "FLOAT",
+      "INITIAL",   "OUTPUT", "INTERNAL", "PRINT", "REAL",  "STREAM"};
   return names.contains(name);
 }
 
 // Attributes of PL/I (F) that Plang does not know yet.
 static bool isLaterAttribute(StringRef name) {
   static const llvm::StringSet<> names = {
-      "ALIGNED",    "AREA",        "BACKWARDS",   "BASED",       "BIT",
-      "BUFFERED",   "BUILTIN",     "CELL",        "CHARACTER",   "COMPLEX",
-      "CONTROLLED", "DEFINED",     "DIRECT",      "ENTRY",       "ENVIRONMENT",
-      "EVENT",      "EXCLUSIVE",   "EXTERNAL",    "GENERIC",     "INPUT",
-      "IRREDUCIBLE", "KEYED",      "LABEL",       "LIKE",        "OFFSET",
-      "PACKED",     "PICTURE",     "POINTER",     "POSITION",    "RECORD",
-      "REDUCIBLE",  "RETURNS",     "SECONDARY",   "SEQUENTIAL",  "SETS",
-      "STATIC",     "TASK",        "TRANSIENT",   "UNALIGNED",   "UNBUFFERED",
-      "UPDATE",     "USES",        "VARYING"};
+      "ALIGNED",     "AREA",      "BACKWARDS", "BASED",      "BIT",
+      "BUFFERED",    "BUILTIN",   "CELL",      "CHARACTER",  "COMPLEX",
+      "CONTROLLED",  "DEFINED",   "DIRECT",    "ENTRY",      "ENVIRONMENT",
+      "EVENT",       "EXCLUSIVE", "EXTERNAL",  "GENERIC",    "INPUT",
+      "IRREDUCIBLE", "KEYED",     "LABEL",     "LIKE",       "OFFSET",
+      "PACKED",      "PICTURE",   "POINTER",   "POSITION",   "RECORD",
+      "REDUCIBLE",   "RETURNS",   "SECONDARY", "SEQUENTIAL", "SETS",
+      "STATIC",      "TASK",      "TRANSIENT", "UNALIGNED",  "UNBUFFERED",
+      "UPDATE",      "USES",      "VARYING"};
   return names.contains(name);
 }
 
@@ -86,15 +85,25 @@ public:
   std::optional<Procedure> run();
 
 private:
-  // Every parse function returns false after reporting an error.
+  // The parse functions return false after reporting an error. The rest of the
+  // statement is then skipped.
   bool procedureHeader(Procedure &procedure);
-  bool body(Procedure &procedure);
-  bool assign(Procedure &procedure);
-  bool declare(Procedure &procedure);
+  bool procedureEnd(const Procedure &procedure);
+  Statement statement();
+  bool statement(Statement &statement);
+  void recover(size_t begin);
+  Body groupBody(Loc loc, const std::vector<Name> &labels);
+  bool assign(Statement &statement);
+  bool declare(Statement &statement);
   bool declareItem(std::vector<Declare::Item> &items);
   bool attributes(std::vector<Declare::Attribute> &attributes);
-  bool display(Procedure &procedure);
-  bool put(Procedure &procedure);
+  bool display(Statement &statement);
+  bool group(Statement &statement);
+  bool groupHeader(Group &group);
+  bool specification(Group::Specification &specification);
+  bool goTo(Statement &statement);
+  bool ifStatement(Statement &statement);
+  bool put(Statement &statement);
   bool putFile(Put &put);
   bool putSkip(Put &put);
   bool putList(Put &put);
@@ -125,12 +134,16 @@ private:
   bool expect(char symbol, const llvm::Twine &where);
   bool endOfStatement(StringRef name);
   bool isAssignment() const;
-  bool unsupported();
+  bool isIf() const;
+  bool isEnd() const;
   void skipStatement();
 
   const std::vector<Token> &tokens;
   Diagnostics &diagnostics;
   size_t pos = 0;
+  // The labels of all groups around the current statement, and the name of the
+  // procedure. END with one of them closes all groups inside that one too.
+  std::vector<std::string> openNames;
 };
 } // namespace
 
@@ -170,7 +183,26 @@ bool Parser::isAssignment() const {
       ++ahead;
     } while (depth > 0);
   }
+  if (token().is("IF") && isIf())
+    return false;
   return token(ahead).is('=') || token(ahead).is(',');
+}
+
+// IF (A) = B THEN ... starts like an assignment to IF(A). It is an IF statement
+// if THEN follows directly after a value, because THEN cannot be a name there.
+bool Parser::isIf() const {
+  for (size_t ahead = 2;
+       token(ahead).kind != Token::End && !token(ahead).is(';'); ++ahead) {
+    const Token &before = token(ahead - 1);
+    if (token(ahead).is("THEN") &&
+        (before.is(')') || before.kind != Token::Symbol))
+      return true;
+  }
+  return false;
+}
+
+bool Parser::isEnd() const {
+  return token().is("END") && !isAssignment() && !token(1).is(':');
 }
 
 bool Parser::arguments(std::vector<Expression> &result) {
@@ -205,8 +237,10 @@ bool Parser::factor(Expression &result) {
     result = operation(Expression::Number);
   } else if (first.kind == Token::String) {
     result = operation(Expression::String);
-    if (token().kind == Token::Identifier && token().begin == first.end)
-      return error("bit constants are not supported yet");
+    if (token().is("B") && token().begin == first.end) {
+      result.kind = Expression::Bits;
+      advance();
+    }
   } else if (first.kind == Token::Identifier) {
     if (!reference(result))
       return false;
@@ -240,9 +274,8 @@ bool Parser::expression(Expression &result, int lowest) {
   return true;
 }
 
-bool Parser::assign(Procedure &procedure) {
+bool Parser::assign(Statement &statement) {
   Assign assign;
-  assign.loc = token().begin;
   do {
     if (!reference(assign.targets.emplace_back()))
       return false;
@@ -251,7 +284,7 @@ bool Parser::assign(Procedure &procedure) {
     return false;
   if (token().is(','))
     return error("BY NAME is not supported yet");
-  procedure.body.push_back(std::move(assign));
+  statement.content = std::move(assign);
   return endOfStatement("assignment");
 }
 
@@ -300,35 +333,32 @@ bool Parser::declareItem(std::vector<Declare::Item> &items) {
   return true;
 }
 
-bool Parser::declare(Procedure &procedure) {
+bool Parser::declare(Statement &statement) {
   Declare declare;
-  declare.loc = token().begin;
   advance();
   do {
     if (!declareItem(declare.items))
       return false;
   } while (accept(','));
-  procedure.body.push_back(std::move(declare));
+  statement.content = std::move(declare);
   return endOfStatement("DECLARE");
 }
 
-bool Parser::display(Procedure &procedure) {
+bool Parser::display(Statement &statement) {
   Display display;
-  display.loc = token().begin;
   advance();
   if (!expect('(', "after DISPLAY") || !expression(display.message) ||
       !expect(')', "after the message"))
     return false;
   if (token().is("REPLY"))
     return error("REPLY is not supported yet");
-  procedure.body.push_back(std::move(display));
+  statement.content = std::move(display);
   return endOfStatement("DISPLAY");
 }
 
 // The options of PUT can come in any order, but only once each.
-bool Parser::put(Procedure &procedure) {
+bool Parser::put(Statement &statement) {
   Put put;
-  put.loc = token().begin;
   advance();
   bool any = false;
   while (token().kind == Token::Identifier) {
@@ -362,7 +392,7 @@ bool Parser::put(Procedure &procedure) {
     return error("expected FILE, SKIP or LIST after PUT");
   if (!put.skip && put.items.empty())
     return error("this PUT statement needs SKIP or LIST");
-  procedure.body.push_back(std::move(put));
+  statement.content = std::move(put);
   return endOfStatement("PUT");
 }
 
@@ -380,7 +410,8 @@ bool Parser::putSkip(Put &put) {
   put.skip = true;
   if (!accept('('))
     return true;
-  return expression(put.lines.emplace()) && expect(')', "after the number of lines");
+  return expression(put.lines.emplace()) &&
+         expect(')', "after the number of lines");
 }
 
 bool Parser::putList(Put &put) {
@@ -391,20 +422,6 @@ bool Parser::putList(Put &put) {
       return false;
   } while (accept(','));
   return expect(')', "or ',' after a list item");
-}
-
-// Reports the statement at the current position.
-bool Parser::unsupported() {
-  const Token &first = token();
-  if (first.is('%'))
-    return error("compile-time statements are not supported yet");
-  if (first.kind != Token::Identifier)
-    return error("expected a statement");
-  if (token(1).is(':'))
-    return error("labels and inner procedures are not supported yet");
-  if (isLaterStatement(first.text))
-    return error("the " + first.text + " statement is not supported yet");
-  return error("'" + first.text + "' does not start a statement");
 }
 
 bool Parser::procedureHeader(Procedure &procedure) {
@@ -429,66 +446,225 @@ bool Parser::procedureHeader(Procedure &procedure) {
   return expect(')', "after MAIN") && endOfStatement("PROCEDURE");
 }
 
-bool Parser::body(Procedure &procedure) {
-  // Groups that Plang does not support yet are skipped, but their END must not
-  // be taken for the end of the procedure.
-  int skippedGroups = 0;
-  while (true) {
-    const Token &first = token();
-    if (first.kind == Token::End)
-      return error("expected END; to close procedure " + procedure.name.text);
-    if (accept(';'))
-      continue; // the empty statement
+bool Parser::ifStatement(Statement &statement) {
+  If result;
+  advance();
+  if (!expression(result.condition))
+    return false;
+  if (!accept("THEN"))
+    return error("expected THEN after the condition");
+  result.thenBody.push_back(this->statement());
+  if (token().is("ELSE") && !isAssignment() && accept("ELSE"))
+    result.elseBody.push_back(this->statement());
+  statement.content = std::move(result);
+  return true;
+}
 
-    if (first.is("END") && !isAssignment() && !token(1).is(':')) {
+bool Parser::goTo(Statement &statement) {
+  if (accept("GO") && !token().is("TO"))
+    return error("expected TO after GO");
+  advance();
+  if (token().kind != Token::Identifier)
+    return error("expected a label");
+  statement.content = GoTo{{token().begin, token().text}};
+  advance();
+  if (token().is('('))
+    return error("arrays of labels are not supported yet");
+  return endOfStatement("GO TO");
+}
+
+// TO and BY can come in any order.
+bool Parser::specification(Group::Specification &specification) {
+  if (!expression(specification.from))
+    return false;
+  while (token().is("TO") || token().is("BY")) {
+    auto &part = token().is("TO") ? specification.to : specification.by;
+    if (part)
+      return error(token().text + " is given twice");
+    advance();
+    if (!expression(part.emplace()))
+      return false;
+  }
+  if (!accept("WHILE"))
+    return true;
+  return expect('(', "after WHILE") &&
+         expression(specification.condition.emplace()) &&
+         expect(')', "after the condition");
+}
+
+bool Parser::groupHeader(Group &group) {
+  if (token().is(';'))
+    return true;
+  if (token().is("WHILE") && token(1).is('(')) {
+    advance();
+    advance();
+    return expression(group.condition.emplace()) &&
+           expect(')', "after the condition");
+  }
+  if (!reference(group.variable.emplace()) ||
+      !expect('=', "after the variable of the loop"))
+    return false;
+  do {
+    if (!specification(group.specifications.emplace_back()))
+      return false;
+  } while (accept(','));
+  return true;
+}
+
+bool Parser::group(Statement &statement) {
+  Group group;
+  advance();
+  if (!groupHeader(group) || !endOfStatement("DO"))
+    return false;
+  group.body = groupBody(statement.loc, statement.labels);
+  statement.content = std::move(group);
+  return true;
+}
+
+// Reads the statements of a group and its END.
+Body Parser::groupBody(Loc loc, const std::vector<Name> &labels) {
+  size_t outer = openNames.size();
+  for (const Name &label : labels)
+    openNames.push_back(label.text);
+  Body body;
+  while (!isEnd() && token().kind != Token::End)
+    body.push_back(statement());
+
+  auto inner = openNames.begin() + outer;
+  bool mine = true;
+  if (token().kind == Token::End) {
+    if (!diagnostics.hasErrors())
+      diagnostics.error(loc, "this group is not closed with END;");
+    mine = false;
+  } else if (token(1).kind == Token::Identifier) {
+    // An END for a group further out is left for that group.
+    auto found = std::find(openNames.begin(), openNames.end(), token(1).text);
+    if (found == openNames.end())
+      diagnostics.error(token(1).begin, "there is no open group or procedure "
+                                        "with the label " +
+                                            token(1).text);
+    else
+      mine = found >= inner;
+  }
+  openNames.erase(inner, openNames.end());
+  if (mine) {
+    advance();
+    if (token().kind == Token::Identifier)
       advance();
-      bool named = token().kind == Token::Identifier;
-      // END with the name of the procedure also closes the groups inside.
-      if (skippedGroups > 0 && !(named && token().is(procedure.name.text))) {
-        --skippedGroups;
-        skipStatement();
-        continue;
-      }
-      if (named) {
-        if (!token().is(procedure.name.text))
-          error("this END names " + token().text + ", but the procedure is " +
-                procedure.name.text);
-        advance();
-      }
-      return endOfStatement("END");
-    }
-
-    size_t begin = pos;
-    bool keyword = !isAssignment() && !token(1).is(':');
-    if (first.kind == Token::Identifier && isAssignment()) {
-      if (!assign(procedure))
-        skipStatement();
-    } else if (keyword && (first.is("DECLARE") || first.is("DCL"))) {
-      if (!declare(procedure))
-        skipStatement();
-    } else if (keyword && first.is("DISPLAY")) {
-      if (!display(procedure))
-        skipStatement();
-    } else if (keyword && first.is("PUT")) {
-      if (!put(procedure))
-        skipStatement();
-    } else {
-      unsupported();
+    if (!endOfStatement("END"))
       skipStatement();
-      for (size_t i = begin; i < pos; ++i) {
-        bool starts = i == begin || tokens[i - 1].is(':') ||
-                      tokens[i - 1].is("THEN") || tokens[i - 1].is("ELSE");
-        if (starts && (tokens[i].is("DO") || tokens[i].is("BEGIN") ||
-                       tokens[i].is("PROC") || tokens[i].is("PROCEDURE")))
-          ++skippedGroups;
-      }
+  }
+  return body;
+}
+
+// Skips a statement with an error in it, which began at the given token.
+void Parser::recover(size_t begin) {
+  skipStatement();
+  // If the statement opens a group or a procedure, its END must not be taken
+  // for the end of another one.
+  for (size_t i = begin; i < pos; ++i) {
+    bool starts = i == begin || tokens[i - 1].is(':') ||
+                  tokens[i - 1].is("THEN") || tokens[i - 1].is("ELSE");
+    if (starts && (tokens[i].is("DO") || tokens[i].is("BEGIN") ||
+                   tokens[i].is("PROC") || tokens[i].is("PROCEDURE"))) {
+      std::vector<Name> labels;
+      if (i > begin + 1 && tokens[i - 1].is(':'))
+        labels.push_back({tokens[i - 2].begin, tokens[i - 2].text});
+      groupBody(tokens[i].begin, labels);
+      return;
     }
   }
 }
 
+Statement Parser::statement() {
+  Statement result;
+  size_t begin = pos;
+  while (token().kind == Token::Identifier && token(1).is(':')) {
+    result.labels.push_back({token().begin, token().text});
+    advance();
+    advance();
+  }
+  result.loc = token().begin;
+  // END: labels in front of it stand for an empty statement.
+  if (isEnd()) {
+    if (result.labels.empty())
+      error("a statement is missing before this END");
+    return result;
+  }
+  if (!statement(result)) {
+    result.content = Empty();
+    recover(begin);
+  }
+  return result;
+}
+
+bool Parser::statement(Statement &statement) {
+  const Token &first = token();
+  if (accept(';'))
+    return true;
+  if (first.is('%'))
+    return error("compile-time statements are not supported yet");
+  if (first.kind != Token::Identifier)
+    return error("expected a statement");
+  if (isAssignment())
+    return assign(statement);
+  if (first.is("DECLARE") || first.is("DCL"))
+    return declare(statement);
+  if (first.is("DISPLAY"))
+    return display(statement);
+  if (first.is("DO"))
+    return group(statement);
+  if (first.is("GO") || first.is("GOTO"))
+    return goTo(statement);
+  if (first.is("IF"))
+    return ifStatement(statement);
+  if (first.is("PUT"))
+    return put(statement);
+  if (first.is("RETURN")) {
+    advance();
+    if (token().is('('))
+      return error("functions are not supported yet");
+    statement.content = Return();
+    return endOfStatement("RETURN");
+  }
+  if (first.is("STOP")) {
+    advance();
+    statement.content = Stop();
+    return endOfStatement("STOP");
+  }
+  if (first.is("ELSE"))
+    return error("this ELSE does not follow an IF statement");
+  if (token(1).is('(') && token(2).kind == Token::Number && token(3).is(')') &&
+      token(4).is(':'))
+    return error("arrays of labels are not supported yet");
+  if (first.is("PROC") || first.is("PROCEDURE"))
+    return error("inner procedures are not supported yet");
+  if (isLaterStatement(first.text))
+    return error("the " + first.text + " statement is not supported yet");
+  return error("'" + first.text + "' does not start a statement");
+}
+
+bool Parser::procedureEnd(const Procedure &procedure) {
+  if (token().kind == Token::End)
+    return error("expected END; to close procedure " + procedure.name.text);
+  advance();
+  if (token().kind == Token::Identifier) {
+    if (!token().is(procedure.name.text))
+      error("this END names " + token().text + ", but the procedure is " +
+            procedure.name.text);
+    advance();
+  }
+  return endOfStatement("END");
+}
+
 std::optional<Procedure> Parser::run() {
   Procedure procedure;
-  if (!procedureHeader(procedure) || !body(procedure))
+  if (!procedureHeader(procedure))
+    return std::nullopt;
+  openNames.push_back(procedure.name.text);
+  while (!isEnd() && token().kind != Token::End)
+    procedure.body.push_back(statement());
+  if (!procedureEnd(procedure))
     return std::nullopt;
   if (token().kind != Token::End) {
     error("only one procedure per file is supported so far");
