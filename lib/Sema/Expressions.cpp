@@ -33,8 +33,8 @@ typed::ExpressionPtr Analyzer::load(const typed::Variable *variable, Loc loc) {
 typed::ExpressionPtr Analyzer::convert(ExpressionPtr value, Type type) {
   if (value->type == type)
     return value;
-  // Simple constants are converted here. This keeps the typed tree short, and as
-  // in F, 1E-1 has the full precision of the variable it is assigned to.
+  // Simple constants are converted here. This keeps the typed tree short, and
+  // as in F, 1E-1 has the full precision of the variable it is assigned to.
   if (value->operation == Operation::Constant) {
     bool toFloat = type.kind == Type::Float;
     if (toFloat && value->type.kind == Type::Fixed)
@@ -65,19 +65,36 @@ typed::ExpressionPtr Analyzer::toCharacter(ExpressionPtr value) {
   return convert(std::move(value), type);
 }
 
-bool Analyzer::requireArithmetic(const Expression &value) {
-  if (value.type.isArithmetic())
-    return true;
-  error(value.loc, "text cannot be converted to a number yet");
-  return false;
+// PUT LIST writes bits with quotes and a B.
+typed::ExpressionPtr Analyzer::toListItem(ExpressionPtr value) {
+  if (value->type.kind != Type::Bit)
+    return toCharacter(std::move(value));
+  return convert(std::move(value), Type::character(4));
+}
+
+// A bit string becomes a whole binary number.
+typed::ExpressionPtr Analyzer::toNumber(ExpressionPtr value) {
+  if (value->type.kind == Type::Character)
+    return error(value->loc, "text cannot be converted to a number yet");
+  if (value->type.kind == Type::Bit)
+    return convert(std::move(value), Type::fixed(true, 31));
+  return value;
 }
 
 typed::ExpressionPtr Analyzer::expression(const syntax::Expression &source) {
   switch (source.kind) {
   case syntax::Expression::String: {
-    ExpressionPtr result = make(Operation::Constant,
-                                Type::character(source.text.size()), source.loc);
+    ExpressionPtr result = make(
+        Operation::Constant, Type::character(source.text.size()), source.loc);
     result->text = source.text;
+    return result;
+  }
+  case syntax::Expression::Bits: {
+    if (source.text != "0" && source.text != "1")
+      return error(source.loc, "only the bit constants '0'B and '1'B are "
+                               "supported so far");
+    ExpressionPtr result = make(Operation::Constant, Type::bit(1), source.loc);
+    result->integer = source.text == "1";
     return result;
   }
   case syntax::Expression::Number:
@@ -117,8 +134,8 @@ typed::ExpressionPtr Analyzer::number(const syntax::Expression &source) {
     return result;
   }
 
-  ExpressionPtr result = make(Operation::Constant,
-                              Type::floating(binary, digits.size()), source.loc);
+  ExpressionPtr result = make(
+      Operation::Constant, Type::floating(binary, digits.size()), source.loc);
   int power = 0;
   exponent.consume_front("+");
   bool valid = !exponent.getAsInteger(10, power) && std::abs(power) < 10000;
@@ -128,12 +145,12 @@ typed::ExpressionPtr Analyzer::number(const syntax::Expression &source) {
     result->real = std::ldexp(double(value), power - int(fraction.size()));
   } else if (valid) {
     llvm::APFloat value(llvm::APFloat::IEEEdouble());
-    consumeError(value
-                     .convertFromString(digits + "E" +
-                                            std::to_string(power -
-                                                           int(fraction.size())),
-                                        llvm::APFloat::rmNearestTiesToEven)
-                     .takeError());
+    consumeError(
+        value
+            .convertFromString(digits + "E" +
+                                   std::to_string(power - int(fraction.size())),
+                               llvm::APFloat::rmNearestTiesToEven)
+            .takeError());
     result->real = value.convertToDouble();
   }
   if (!valid || std::isinf(result->real))
@@ -155,20 +172,20 @@ typed::ExpressionPtr Analyzer::reference(const syntax::Expression &source) {
 // Built-in functions of PL/I (F) that Plang does not know yet.
 static bool isLaterBuiltin(StringRef name) {
   static const llvm::StringSet<> names = {
-      "ADD",    "ADDR",    "ALLOCATION", "ALL",     "ANY",       "ATAN",
-      "ATAND",  "ATANH",   "BINARY",     "BIN",     "BIT",       "BOOL",
-      "CEIL",   "CHAR",    "COMPLETION", "COMPLEX", "CPLX",      "CONJG",
-      "COS",    "COSD",    "COSH",       "COUNT",   "DATAFIELD", "DATE",
-      "DECIMAL", "DEC",    "DIM",        "DIVIDE",  "EMPTY",     "ERF",
-      "ERFC",   "EXP",     "FIXED",      "FLOAT",   "FLOOR",     "HBOUND",
-      "HIGH",   "IMAG",    "INDEX",      "LBOUND",  "LENGTH",    "LINENO",
-      "LOG",    "LOG10",   "LOG2",       "LOW",     "MULTIPLY",  "NULL",
-      "NULLO",  "OFFSET",  "ONCHAR",     "ONCODE",  "ONCOUNT",   "ONFILE",
-      "ONKEY",  "ONLOC",   "ONSOURCE",   "POINTER", "POLY",      "PRECISION",
-      "PRIORITY", "PROD",  "REAL",       "REPEAT",  "ROUND",     "SIN",
-      "SIND",   "SINH",    "SQRT",       "STATUS",  "STRING",    "SUBSTR",
-      "SUM",    "TAN",     "TAND",       "TANH",    "TIME",      "TRANSLATE",
-      "TRUNC",  "UNSPEC",  "VERIFY"};
+      "ADD",      "ADDR",   "ALLOCATION", "ALL",     "ANY",       "ATAN",
+      "ATAND",    "ATANH",  "BINARY",     "BIN",     "BIT",       "BOOL",
+      "CEIL",     "CHAR",   "COMPLETION", "COMPLEX", "CPLX",      "CONJG",
+      "COS",      "COSD",   "COSH",       "COUNT",   "DATAFIELD", "DATE",
+      "DECIMAL",  "DEC",    "DIM",        "DIVIDE",  "EMPTY",     "ERF",
+      "ERFC",     "EXP",    "FIXED",      "FLOAT",   "FLOOR",     "HBOUND",
+      "HIGH",     "IMAG",   "INDEX",      "LBOUND",  "LENGTH",    "LINENO",
+      "LOG",      "LOG10",  "LOG2",       "LOW",     "MULTIPLY",  "NULL",
+      "NULLO",    "OFFSET", "ONCHAR",     "ONCODE",  "ONCOUNT",   "ONFILE",
+      "ONKEY",    "ONLOC",  "ONSOURCE",   "POINTER", "POLY",      "PRECISION",
+      "PRIORITY", "PROD",   "REAL",       "REPEAT",  "ROUND",     "SIN",
+      "SIND",     "SINH",   "SQRT",       "STATUS",  "STRING",    "SUBSTR",
+      "SUM",      "TAN",    "TAND",       "TANH",    "TIME",      "TRANSLATE",
+      "TRUNC",    "UNSPEC", "VERIFY"};
   return names.contains(name);
 }
 
@@ -183,25 +200,29 @@ typed::ExpressionPtr Analyzer::builtin(const syntax::Expression &source) {
                      .Case("MAX", Max)
                      .Default(None);
   if (function == None)
-    return error(source.loc, isLaterBuiltin(name)
-                                 ? "the built-in function " + name +
-                                       " is not supported yet"
-                                 : name + " is not declared");
+    return error(source.loc,
+                 isLaterBuiltin(name)
+                     ? "the built-in function " + name + " is not supported yet"
+                     : name + " is not declared");
 
   std::vector<ExpressionPtr> values;
   for (const syntax::Expression &operand : source.operands) {
     ExpressionPtr value = expression(operand);
-    if (!value || !requireArithmetic(*value))
+    if (value)
+      value = toNumber(std::move(value));
+    if (!value)
       return nullptr;
     values.push_back(std::move(value));
   }
   bool single = function == Abs || function == Sign;
-  if (single ? values.size() != 1
-             : function == Mod ? values.size() != 2 : values.size() < 2)
-    return error(source.loc, name + " needs " +
-                                 (single             ? "one argument"
-                                  : function == Mod ? "two arguments"
-                                                    : "at least two arguments"));
+  if (single            ? values.size() != 1
+      : function == Mod ? values.size() != 2
+                        : values.size() < 2)
+    return error(source.loc,
+                 name + " needs " +
+                     (single            ? "one argument"
+                      : function == Mod ? "two arguments"
+                                        : "at least two arguments"));
 
   Type type = values[0]->type;
   if (function == Sign)
@@ -209,8 +230,8 @@ typed::ExpressionPtr Analyzer::builtin(const syntax::Expression &source) {
                 std::move(values[0]));
   if (function == Abs) {
     if (type.kind == Type::Fixed)
-      type.precision = std::min(type.precision + 1,
-                                maxPrecision(type.kind, type.binary));
+      type.precision =
+          std::min(type.precision + 1, maxPrecision(type.kind, type.binary));
     return make(Operation::Absolute, type, source.loc, std::move(values[0]));
   }
 
@@ -232,20 +253,27 @@ typed::ExpressionPtr Analyzer::builtin(const syntax::Expression &source) {
   type = values[0]->type;
   for (const ExpressionPtr &value : values)
     type = highestType(type, value->type);
-  ExpressionPtr result = make(
-      function == Min ? Operation::Minimum : Operation::Maximum, type, source.loc);
+  ExpressionPtr result =
+      make(function == Min ? Operation::Minimum : Operation::Maximum, type,
+           source.loc);
   for (ExpressionPtr &value : values)
     result->operands.push_back(convert(std::move(value), type));
   return result;
 }
 
 typed::ExpressionPtr Analyzer::prefix(const syntax::Expression &source) {
-  if (source.text == "^")
-    return error(source.loc, "the operator ^ is not supported yet");
   ExpressionPtr operand = expression(source.operands[0]);
-  if (!operand || !requireArithmetic(*operand))
+  if (!operand)
     return nullptr;
-  if (source.text == "+")
+  if (source.text == "^") {
+    if (operand->type.kind != Type::Bit)
+      return error(source.loc,
+                   "bit strings are not supported yet, so ^ needs a "
+                   "comparison");
+    return make(Operation::Not, Type::bit(1), source.loc, std::move(operand));
+  }
+  operand = toNumber(std::move(operand));
+  if (!operand || source.text == "+")
     return operand;
   Type type = operand->type;
   return make(Operation::Negate, type, source.loc, std::move(operand));
@@ -256,35 +284,109 @@ typed::ExpressionPtr Analyzer::infix(const syntax::Expression &source) {
   ExpressionPtr right = expression(source.operands[1]);
   if (!left || !right)
     return nullptr;
-  auto operation = llvm::StringSwitch<std::optional<Operation>>(source.text)
-                       .Case("+", Operation::Add)
-                       .Case("-", Operation::Subtract)
-                       .Case("*", Operation::Multiply)
-                       .Case("/", Operation::Divide)
-                       .Case("**", Operation::Power)
-                       .Default(std::nullopt);
-  if (!operation)
-    return error(source.loc,
-                 "the operator " + source.text + " is not supported yet");
-  if (!requireArithmetic(*left) || !requireArithmetic(*right))
+  enum Group { Arithmetic, Comparison, Logical, Other };
+  auto [group, operation] =
+      llvm::StringSwitch<std::pair<Group, Operation>>(source.text)
+          .Case("+", {Arithmetic, Operation::Add})
+          .Case("-", {Arithmetic, Operation::Subtract})
+          .Case("*", {Arithmetic, Operation::Multiply})
+          .Case("/", {Arithmetic, Operation::Divide})
+          .Case("**", {Arithmetic, Operation::Power})
+          .Case("=", {Comparison, Operation::Equal})
+          .Case("^=", {Comparison, Operation::NotEqual})
+          .Cases({"<", "^>="}, {Comparison, Operation::Less})
+          .Cases({"<=", "^>"}, {Comparison, Operation::LessEqual})
+          .Case(">", {Comparison, Operation::Greater})
+          .Cases({">=", "^<"}, {Comparison, Operation::GreaterEqual})
+          .Case("&", {Logical, Operation::And})
+          .Case("|", {Logical, Operation::Or})
+          .Default({Other, Operation::Constant});
+  switch (group) {
+  case Arithmetic:
+    return arithmetic(operation, source.loc, std::move(left), std::move(right));
+  case Comparison:
+    return comparison(operation, source.loc, std::move(left), std::move(right));
+  case Logical:
+    return logical(operation, source.loc, std::move(left), std::move(right));
+  case Other:
+    break;
+  }
+  return error(source.loc,
+               "the operator " + source.text + " is not supported yet");
+}
+
+typed::ExpressionPtr Analyzer::arithmetic(Operation operation, Loc loc,
+                                          ExpressionPtr left,
+                                          ExpressionPtr right) {
+  left = toNumber(std::move(left));
+  right = toNumber(std::move(right));
+  if (!left || !right)
     return nullptr;
   if (operation == Operation::Power)
-    return power(source, std::move(left), std::move(right));
+    return power(loc, std::move(left), std::move(right));
 
   Type leftType = left->type, rightType = right->type;
   convertOperands(leftType, rightType);
-  Type type = operation == Operation::Multiply ? productType(leftType, rightType)
-              : operation == Operation::Divide ? quotientType(leftType, rightType)
-                                               : sumType(leftType, rightType);
+  Type type =
+      operation == Operation::Multiply ? productType(leftType, rightType)
+      : operation == Operation::Divide ? quotientType(leftType, rightType)
+                                       : sumType(leftType, rightType);
   if (type.kind == Type::Float)
     leftType = rightType = type;
-  return make(*operation, type, source.loc, convert(std::move(left), leftType),
+  return make(operation, type, loc, convert(std::move(left), leftType),
               convert(std::move(right), rightType));
 }
 
+// Two bit strings are compared as such, everything else as numbers.
+typed::ExpressionPtr Analyzer::comparison(Operation operation, Loc loc,
+                                          ExpressionPtr left,
+                                          ExpressionPtr right) {
+  if (left->type.kind != Type::Bit || right->type.kind != Type::Bit) {
+    if (left->type.kind == Type::Character &&
+        right->type.kind == Type::Character)
+      return error(loc, "comparing texts is not supported yet");
+    left = toNumber(std::move(left));
+    right = toNumber(std::move(right));
+    if (!left || !right)
+      return nullptr;
+    Type leftType = left->type, rightType = right->type;
+    convertOperands(leftType, rightType);
+    if (leftType.kind == Type::Float)
+      leftType = rightType = sumType(leftType, rightType);
+    left = convert(std::move(left), leftType);
+    right = convert(std::move(right), rightType);
+  }
+  return make(operation, Type::bit(1), loc, std::move(left), std::move(right));
+}
+
+typed::ExpressionPtr Analyzer::logical(Operation operation, Loc loc,
+                                       ExpressionPtr left,
+                                       ExpressionPtr right) {
+  if (left->type.kind != Type::Bit || right->type.kind != Type::Bit)
+    return error(loc, "bit strings are not supported yet, so & and | need two "
+                      "comparisons");
+  return make(operation, Type::bit(1), loc, std::move(left), std::move(right));
+}
+
+// A condition is true if any bit of its value is 1. A number is converted to
+// bits without its sign and fraction, so it is true from 1 or -1 on.
+typed::ExpressionPtr Analyzer::condition(const syntax::Expression &source) {
+  ExpressionPtr value = expression(source);
+  if (!value || value->type.kind == Type::Bit)
+    return value;
+  value = toNumber(std::move(value));
+  if (!value)
+    return nullptr;
+  Loc loc = value->loc;
+  ExpressionPtr zero = make(Operation::Constant, Type::fixed(true, 31), loc);
+  return make(Operation::NotEqual, Type::bit(1), loc,
+              convert(std::move(value), Type::fixed(true, 31)),
+              std::move(zero));
+}
+
 // Figure F-14 of the manual.
-typed::ExpressionPtr Analyzer::power(const syntax::Expression &source,
-                                     ExpressionPtr left, ExpressionPtr right) {
+typed::ExpressionPtr Analyzer::power(Loc loc, ExpressionPtr left,
+                                     ExpressionPtr right) {
   Type base = left->type, exponent = right->type;
   // A FIXED value and an unsigned constant, if the result is not too long.
   if (base.kind == Type::Fixed && exponent.isInteger() &&
@@ -294,7 +396,7 @@ typed::ExpressionPtr Analyzer::power(const syntax::Expression &source,
     if (count <= most && (base.precision + 1) * count - 1 <= most) {
       Type type = Type::fixed(base.binary, (base.precision + 1) * count - 1,
                               base.scale * count);
-      return make(Operation::PowerFixed, type, source.loc, std::move(left),
+      return make(Operation::PowerFixed, type, loc, std::move(left),
                   std::move(right));
     }
   }
@@ -306,7 +408,7 @@ typed::ExpressionPtr Analyzer::power(const syntax::Expression &source,
     type = sumType(converted(base, Type::Float, binary),
                    converted(exponent, Type::Float, binary));
   }
-  return make(whole ? Operation::PowerInteger : Operation::Power, type,
-              source.loc, convert(std::move(left), type),
+  return make(whole ? Operation::PowerInteger : Operation::Power, type, loc,
+              convert(std::move(left), type),
               convert(std::move(right), whole ? Type::fixed(true, 31) : type));
 }

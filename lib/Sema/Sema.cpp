@@ -2,19 +2,75 @@
 
 #include "Sema/Analyzer.h"
 #include "llvm/ADT/STLExtras.h"
+#include <functional>
+#include <iterator>
+#include <utility>
 
 using namespace plang;
 using llvm::StringRef;
 
 void Analyzer::run(const syntax::Procedure &procedure) {
   program.name = procedure.name.text;
-  // Declarations are collected before anything else, because PL/I allows a
-  // declaration after the first use of its name.
-  for (const syntax::Statement &statement : procedure.body)
-    if (const auto *declaration = std::get_if<syntax::Declare>(&statement))
-      declare(*declaration);
-  for (const syntax::Statement &statement : procedure.body)
-    std::visit(*this, statement);
+  current = &program.body;
+  // Names are collected before anything else, because PL/I allows a declaration
+  // after the first use of its name.
+  declareNames(procedure.body);
+  typed::Body statements = body(procedure.body);
+  // The first values of variables are already in the body.
+  std::move(statements.begin(), statements.end(),
+            std::back_inserter(program.body));
+}
+
+typed::Body Analyzer::collect(llvm::function_ref<void()> add) {
+  typed::Body result;
+  typed::Body *outer = std::exchange(current, &result);
+  add();
+  current = outer;
+  return result;
+}
+
+typed::Body Analyzer::body(const syntax::Body &statements) {
+  return collect([&] {
+    for (const syntax::Statement &statement : statements) {
+      for (const syntax::Name &label : statement.labels)
+        if (const typed::Label *known = names[label.text].label)
+          add(known);
+      loc = statement.loc;
+      std::visit(*this, statement.content);
+    }
+  });
+}
+
+void Analyzer::declareNames(const syntax::Body &statements) {
+  for (const syntax::Statement &statement : statements) {
+    for (const syntax::Name &label : statement.labels)
+      declareLabel(label);
+    if (const auto *some = std::get_if<syntax::Declare>(&statement.content)) {
+      declare(*some);
+    } else if (const auto *branch =
+                   std::get_if<syntax::If>(&statement.content)) {
+      declareNames(branch->thenBody);
+      declareNames(branch->elseBody);
+    } else if (const auto *group =
+                   std::get_if<syntax::Group>(&statement.content)) {
+      bool loop = group->condition || group->variable;
+      if (loop)
+        loops.push_back(group);
+      declareNames(group->body);
+      if (loop)
+        loops.pop_back();
+    }
+  }
+}
+
+void Analyzer::declareLabel(const syntax::Name &label) {
+  if (names.count(label.text)) {
+    error(label.loc, label.text + " is declared twice");
+    return;
+  }
+  program.labels.push_back(
+      std::make_unique<typed::Label>(typed::Label{label.text}));
+  names[label.text] = {nullptr, program.labels.back().get(), loops};
 }
 
 void Analyzer::declare(const syntax::Declare &declare) {
@@ -27,8 +83,8 @@ static bool isFileAttribute(StringRef name) {
          name == "PRINT";
 }
 
-static const syntax::Declare::Attribute *
-find(const syntax::Declare::Item &item, StringRef name) {
+static const syntax::Declare::Attribute *find(const syntax::Declare::Item &item,
+                                              StringRef name) {
   for (const syntax::Declare::Attribute &attribute : item.attributes)
     if (attribute.name.text == name)
       return &attribute;
@@ -87,8 +143,8 @@ std::optional<Type> Analyzer::declaredType(const syntax::Declare::Item &item) {
     }
     digits = &attribute;
   }
-  for (auto [first, second] : {std::pair("FIXED", "FLOAT"),
-                               std::pair("BINARY", "DECIMAL")})
+  for (auto [first, second] :
+       {std::pair("FIXED", "FLOAT"), std::pair("BINARY", "DECIMAL")})
     if (find(item, first) && find(item, second)) {
       error(item.name.loc, llvm::Twine("the attributes ") + first + " and " +
                                second + " contradict each other");
@@ -187,7 +243,7 @@ const typed::Variable *Analyzer::addVariable(const std::string &name,
                                              Type type) {
   program.variables.push_back(
       std::make_unique<typed::Variable>(typed::Variable{name, type}));
-  names[name] = {program.variables.back().get()};
+  names[name].variable = program.variables.back().get();
   return program.variables.back().get();
 }
 
@@ -197,51 +253,195 @@ const typed::Variable *Analyzer::findVariable(const std::string &name,
   auto found = names.find(name);
   if (found == names.end()) {
     Type type = defaultType(name);
-    diagnostics.warning(loc, name + " is not declared, so it is " +
-                                 (type.kind == Type::Fixed
-                                      ? "FIXED BINARY(15)"
-                                      : "FLOAT DECIMAL(6)"));
+    diagnostics.warning(loc,
+                        name + " is not declared, so it is " +
+                            (type.kind == Type::Fixed ? "FIXED BINARY(15)"
+                                                      : "FLOAT DECIMAL(6)"));
     return addVariable(name, type);
   }
   if (!found->second.variable)
-    return error(loc, name + " is a file, not a variable");
+    return error(loc, name +
+                          (found->second.label ? " is a label" : " is a file") +
+                          ", not a variable");
   return found->second.variable;
 }
 
 void Analyzer::assign(const typed::Variable *target, ExpressionPtr value) {
   if (!value || !target)
     return;
-  if (!value->type.isArithmetic()) {
-    error(value->loc, "text cannot be converted to a number yet");
-    return;
-  }
-  program.body.push_back(
-      typed::Assign{target, convert(std::move(value), target->type)});
+  value = toNumber(std::move(value));
+  if (value)
+    add(typed::Assign{target, convert(std::move(value), target->type)});
+}
+
+const typed::Variable *Analyzer::save(const char *name, ExpressionPtr value) {
+  program.variables.push_back(
+      std::make_unique<typed::Variable>(typed::Variable{name, value->type}));
+  const typed::Variable *saved = program.variables.back().get();
+  add(typed::Assign{saved, std::move(value)});
+  return saved;
+}
+
+const typed::Variable *Analyzer::target(const syntax::Expression &target) {
+  if (!target.operands.empty())
+    return error(target.loc, target.text + " is not an array");
+  return findVariable(target.text, target.loc);
 }
 
 void Analyzer::operator()(const syntax::Assign &assign) {
   ExpressionPtr value = expression(assign.value);
   std::vector<const typed::Variable *> targets;
-  for (const syntax::Expression &target : assign.targets) {
-    if (!target.operands.empty())
-      error(target.loc, target.text + " is not an array");
-    else if (const auto *variable = findVariable(target.text, target.loc))
+  for (const syntax::Expression &source : assign.targets)
+    if (const typed::Variable *variable = target(source))
       targets.push_back(variable);
-  }
   if (!value || targets.empty())
     return;
   // The value is calculated once, and each variable gets its own conversion.
   if (targets.size() > 1 && value->type.isArithmetic()) {
-    program.variables.push_back(std::make_unique<typed::Variable>(
-        typed::Variable{"(value)", value->type}));
-    const typed::Variable *saved = program.variables.back().get();
     Loc loc = value->loc;
-    this->assign(saved, std::move(value));
+    const typed::Variable *saved = save("(value)", std::move(value));
     for (const typed::Variable *target : targets)
       this->assign(target, load(saved, loc));
     return;
   }
   this->assign(targets[0], std::move(value));
+}
+
+void Analyzer::operator()(const syntax::GoTo &jump) {
+  const std::string &name = jump.label.text;
+  auto found = names.find(name);
+  if (found == names.end() || !found->second.label) {
+    error(jump.label.loc, "there is no label " + name);
+    return;
+  }
+  const auto &inside = found->second.loops;
+  if (inside.size() > loops.size() ||
+      !std::equal(inside.begin(), inside.end(), loops.begin()))
+    error(jump.label.loc, "GO TO cannot lead into the loop around " + name);
+  add(typed::GoTo{found->second.label});
+}
+
+void Analyzer::operator()(const syntax::If &branch) {
+  ExpressionPtr condition = this->condition(branch.condition);
+  typed::Body thenBody = body(branch.thenBody);
+  typed::Body elseBody = body(branch.elseBody);
+  if (condition)
+    add(typed::If{std::move(condition), std::move(thenBody),
+                  std::move(elseBody)});
+}
+
+void Analyzer::operator()(const syntax::Group &group) {
+  bool simple = !group.condition && !group.variable;
+  if (simple) {
+    typed::Body statements = body(group.body);
+    std::move(statements.begin(), statements.end(),
+              std::back_inserter(*current));
+    return;
+  }
+
+  typed::Loop loop;
+  if (group.condition)
+    loop.specifications.push_back({{}, condition(*group.condition), true, {}});
+  if (group.variable)
+    if (const typed::Variable *variable = target(*group.variable))
+      for (const syntax::Group::Specification &source : group.specifications)
+        if (auto result = specification(variable, source))
+          loop.specifications.push_back(std::move(*result));
+  loops.push_back(&group);
+  loop.body = body(group.body);
+  loops.pop_back();
+  add(std::move(loop));
+}
+
+static bool isConstant(const syntax::Expression &value) {
+  if (value.kind == syntax::Expression::Prefix)
+    return value.text != "^" && isConstant(value.operands[0]);
+  return value.kind == syntax::Expression::Number;
+}
+
+static bool isNegative(const syntax::Expression &constant) {
+  return constant.kind == syntax::Expression::Prefix &&
+         (constant.text == "-") != isNegative(constant.operands[0]);
+}
+
+// The manual explains the steps under "DO", GC28-8201, part II, section J.
+std::optional<typed::Loop::Specification>
+Analyzer::specification(const typed::Variable *variable,
+                        const syntax::Group::Specification &source) {
+  typed::Loop::Specification result;
+  result.repeats = source.to || source.by;
+
+  // The limit and the step are calculated once, before the first round. These
+  // functions return their value for each use.
+  using Use = std::function<ExpressionPtr()>;
+  auto calculateOnce = [&](const char *name,
+                           const syntax::Expression &value) -> Use {
+    ExpressionPtr number = expression(value);
+    if (number && isConstant(value))
+      return [this, &value] { return expression(value); };
+    if (number)
+      number = toNumber(std::move(number));
+    if (!number)
+      return {};
+    const typed::Variable *saved = save(name, std::move(number));
+    return [saved, loc = value.loc] { return load(saved, loc); };
+  };
+  Use to, by;
+  bool valid = true;
+  result.start = collect([&] {
+    ExpressionPtr from = expression(source.from);
+    if (source.to)
+      valid &= bool(to = calculateOnce("(limit)", *source.to));
+    if (source.by)
+      valid &= bool(by = calculateOnce("(step)", *source.by));
+    valid &= from != nullptr;
+    assign(variable, std::move(from));
+  });
+  if (source.condition) {
+    result.condition = condition(*source.condition);
+    valid &= result.condition != nullptr;
+  }
+  if (!valid)
+    return std::nullopt;
+
+  Loc loc = source.from.loc;
+  auto constant = [&](int64_t value) {
+    ExpressionPtr result =
+        make(Operation::Constant, Type::fixed(false, 1), loc);
+    result->integer = value;
+    return result;
+  };
+  if (result.repeats)
+    result.next = collect([&] {
+      assign(variable, arithmetic(Operation::Add, loc, load(variable, loc),
+                                  by ? by() : constant(1)));
+    });
+  if (!to)
+    return result;
+
+  // A negative step counts down to the limit.
+  auto within = [&](Operation operation) {
+    return comparison(operation, loc, load(variable, loc), to());
+  };
+  ExpressionPtr limit;
+  if (!by || isConstant(*source.by)) {
+    bool down = by && isNegative(*source.by);
+    limit = within(down ? Operation::GreaterEqual : Operation::LessEqual);
+  } else {
+    auto step = [&](Operation operation) {
+      return comparison(operation, loc, by(), constant(0));
+    };
+    limit = logical(Operation::Or, loc,
+                    logical(Operation::And, loc, step(Operation::GreaterEqual),
+                            within(Operation::LessEqual)),
+                    logical(Operation::And, loc, step(Operation::Less),
+                            within(Operation::GreaterEqual)));
+  }
+  result.condition = result.condition
+                         ? logical(Operation::And, loc, std::move(limit),
+                                   std::move(result.condition))
+                         : std::move(limit);
+  return result;
 }
 
 void Analyzer::operator()(const syntax::Display &display) {
@@ -253,7 +453,7 @@ void Analyzer::operator()(const syntax::Display &display) {
   if (message->type.length > 126)
     diagnostics.warning(message->loc,
                         "DISPLAY shows only the first 126 characters");
-  program.body.push_back(typed::Display{std::move(message)});
+  add(typed::Display{std::move(message)});
 }
 
 void Analyzer::operator()(const syntax::Put &put) {
@@ -263,10 +463,10 @@ void Analyzer::operator()(const syntax::Put &put) {
     ExpressionPtr lines;
     if (put.lines) {
       lines = expression(*put.lines);
-      if (lines && !requireArithmetic(*lines))
-        lines = nullptr;
+      if (lines)
+        lines = toNumber(std::move(lines));
     } else {
-      lines = make(Operation::Constant, Type::fixed(false, 1), put.loc);
+      lines = make(Operation::Constant, Type::fixed(false, 1), loc);
       lines->integer = 1;
     }
     if (lines) {
@@ -278,13 +478,13 @@ void Analyzer::operator()(const syntax::Put &put) {
                lines->integer > 32767)
         error(lines->loc, "SKIP can move at most 32767 lines");
       else if (file)
-        program.body.push_back(typed::PutSkip{*file, std::move(lines)});
+        add(typed::PutSkip{*file, std::move(lines)});
     }
   }
   for (const syntax::Expression &item : put.items) {
     ExpressionPtr value = expression(item);
     if (value && file)
-      program.body.push_back(typed::PutList{*file, toCharacter(std::move(value))});
+      add(typed::PutList{*file, toListItem(std::move(value))});
   }
 }
 
@@ -294,8 +494,8 @@ std::optional<unsigned> Analyzer::findFile(const syntax::Put &put) {
   // Without FILE, PUT writes to SYSPRINT, which needs no declaration.
   std::string name = put.file ? put.file->text : "SYSPRINT";
   auto found = names.find(name);
-  if (found != names.end() && found->second.variable) {
-    error(put.file ? put.file->loc : put.loc, name + " is not a file");
+  if (found != names.end() && (found->second.variable || found->second.label)) {
+    error(put.file ? put.file->loc : loc, name + " is not a file");
     return std::nullopt;
   }
   if (name != "SYSPRINT" && found == names.end()) {
@@ -310,10 +510,10 @@ std::optional<unsigned> Analyzer::findFile(const syntax::Put &put) {
     if (program.files[i].name == name)
       return i;
     if (program.files[i].ddname == ddname)
-      diagnostics.warning(put.file->loc,
-                          "the files " + program.files[i].name + " and " + name +
-                              " are both known as " + ddname +
-                              ", so they overwrite each other");
+      diagnostics.warning(put.file->loc, "the files " + program.files[i].name +
+                                             " and " + name +
+                                             " are both known as " + ddname +
+                                             ", so they overwrite each other");
   }
   program.files.push_back({name, ddname});
   return program.files.size() - 1;

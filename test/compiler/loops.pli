@@ -1,0 +1,54 @@
+/*
+What the forms of DO mean. The step and the limit are calculated once.
+RUN: plang %s -dump-typed | FileCheck %s --strict-whitespace --match-full-lines
+
+CHECK:program LOOPS
+CHECK-NEXT:  variable I fixed bin(15)
+CHECK-NEXT:  variable N fixed bin(15)
+CHECK-NEXT:  variable (step) fixed bin(15)
+CHECK-NEXT:  variable (limit) fixed bin(15)
+CHECK-NEXT:  variable (step) fixed bin(15)
+CHECK-NEXT:  label ONE
+CHECK-NEXT:  start
+CHECK-NEXT:    assign I = fixed bin(15) 1
+CHECK-NEXT:  once always
+CHECK-NEXT:  do
+CHECK-NEXT:    stop
+CHECK-NEXT:  label TWO
+CHECK-NEXT:  start
+CHECK-NEXT:    assign I = fixed bin(15) 10
+CHECK-NEXT:  while and bit(1) (greater or equal bit(1) (I, fixed bin(5) 1), greater bit(1) (N, fixed bin(5) 0))
+CHECK-NEXT:  next
+CHECK-NEXT:    assign I = convert fixed bin(15) (add fixed bin(16) (I, convert fixed bin(5) (negate fixed dec(1) (fixed dec(1) 3))))
+CHECK-NEXT:  do
+CHECK-NEXT:    go to TWO
+CHECK-NEXT:  label THREE
+CHECK-NEXT:  start
+CHECK-NEXT:    assign (step) = N
+CHECK-NEXT:    assign I = N
+CHECK-NEXT:  while always
+CHECK-NEXT:  next
+CHECK-NEXT:    assign I = convert fixed bin(15) (add fixed bin(16) (I, (step)))
+CHECK-NEXT:  start
+CHECK-NEXT:    assign (limit) = N
+CHECK-NEXT:    assign (step) = N
+CHECK-NEXT:    assign I = fixed bin(15) 1
+CHECK-NEXT:  while or bit(1) (and bit(1) (greater or equal bit(1) ((step), fixed bin(5) 0), less or equal bit(1) (I, (limit))), and bit(1) (less bit(1) ((step), fixed bin(5) 0), greater or equal bit(1) (I, (limit))))
+CHECK-NEXT:  next
+CHECK-NEXT:    assign I = convert fixed bin(15) (add fixed bin(16) (I, (step)))
+CHECK-NEXT:  do
+CHECK-NEXT:  label FOUR
+CHECK-NEXT:  if not equal bit(1) (convert fixed bin(31) (N), fixed bin(31) 0)
+CHECK-NEXT:    return
+*/
+loops: proc options(main);
+  dcl (i, n) fixed binary;
+one:
+  do i = 1; stop; end;
+two:
+  do i = 10 to 1 by -3 while(n > 0); goto two; end;
+three:
+  do i = n by n, 1 to n by n; end;
+four:
+  if n then return;
+end loops;

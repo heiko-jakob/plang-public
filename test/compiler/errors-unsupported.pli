@@ -3,12 +3,6 @@ Valid PL/I that Plang does not support yet.
 RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
 */
 hello: proc options(main);
-  if a = b then do;
-/*
-CHECK: :[[#@LINE-2]]:3: error: the IF statement is not supported yet
-*/
-    display('in a group');
-  end;
   a = b, by name;
 /*
 CHECK: :[[#@LINE-2]]:8: error: BY NAME is not supported yet
@@ -23,7 +17,7 @@ CHECK: :[[#@LINE-2]]:3: error: compile-time statements are not supported yet
 */
   inner: proc;
 /*
-CHECK: :[[#@LINE-2]]:3: error: labels and inner procedures are not supported yet
+CHECK: :[[#@LINE-2]]:10: error: inner procedures are not supported yet
 */
     begin;
 /*

@@ -36,6 +36,24 @@ static const char *operationName(Expression::Operation operation) {
     return "min";
   case Expression::Maximum:
     return "max";
+  case Expression::Equal:
+    return "equal";
+  case Expression::NotEqual:
+    return "not equal";
+  case Expression::Less:
+    return "less";
+  case Expression::LessEqual:
+    return "less or equal";
+  case Expression::Greater:
+    return "greater";
+  case Expression::GreaterEqual:
+    return "greater or equal";
+  case Expression::And:
+    return "and";
+  case Expression::Or:
+    return "or";
+  case Expression::Not:
+    return "not";
   }
   return "";
 }
@@ -44,26 +62,79 @@ namespace {
 struct Dumper {
   const Program &program;
   llvm::raw_ostream &out;
+  unsigned depth = 0;
+
+  void body(const Body &statements) {
+    ++depth;
+    for (const Statement &statement : statements)
+      std::visit(*this, statement.content);
+    --depth;
+  }
+
+  llvm::raw_ostream &begin(const char *text) {
+    return out.indent(2 * depth) << text;
+  }
 
   void operator()(const Assign &assign) {
-    out << "  assign " << assign.target->name << " = ";
+    begin("assign ") << assign.target->name << " = ";
     line(*assign.value);
   }
 
   void operator()(const Display &display) {
-    out << "  display ";
+    begin("display ");
     line(*display.message);
   }
 
+  void operator()(const GoTo &jump) {
+    begin("go to ") << jump.label->name << '\n';
+  }
+
+  void operator()(const If &branch) {
+    begin("if ");
+    line(*branch.condition);
+    body(branch.thenBody);
+    if (!branch.elseBody.empty()) {
+      begin("else\n");
+      body(branch.elseBody);
+    }
+  }
+
+  void operator()(const Label *label) {
+    begin("label ") << label->name << '\n';
+  }
+
+  void operator()(const Loop &loop) {
+    for (const Loop::Specification &specification : loop.specifications) {
+      if (!specification.start.empty()) {
+        begin("start\n");
+        body(specification.start);
+      }
+      begin(specification.repeats ? "while " : "once ");
+      if (specification.condition)
+        line(*specification.condition);
+      else
+        out << "always\n";
+      if (!specification.next.empty()) {
+        begin("next\n");
+        body(specification.next);
+      }
+    }
+    begin("do\n");
+    body(loop.body);
+  }
+
   void operator()(const PutSkip &put) {
-    out << "  put " << program.files[put.file].name << " skip ";
+    begin("put ") << program.files[put.file].name << " skip ";
     line(*put.lines);
   }
 
   void operator()(const PutList &put) {
-    out << "  put " << program.files[put.file].name << " list ";
+    begin("put ") << program.files[put.file].name << " list ";
     line(*put.value);
   }
+
+  void operator()(const Return &) { begin("return\n"); }
+  void operator()(const Stop &) { begin("stop\n"); }
 
   void line(const Expression &value) {
     expression(value);
@@ -83,6 +154,8 @@ struct Dumper {
         out << '\'' << value.text << '\'';
       else if (value.type.kind == Type::Float)
         out << llvm::format("%.16g", value.real);
+      else if (value.type.kind == Type::Bit)
+        out << '\'' << value.integer << "'B";
       else
         fixed(value);
       return;
@@ -113,6 +186,5 @@ void typed::dump(const Program &program, llvm::raw_ostream &out) {
   for (const auto &variable : program.variables)
     out << "  variable " << variable->name << ' ' << variable->type.text()
         << '\n';
-  for (const Statement &statement : program.body)
-    std::visit(Dumper{program, out}, statement);
+  Dumper{program, out}.body(program.body);
 }

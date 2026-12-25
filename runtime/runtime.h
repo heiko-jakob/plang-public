@@ -38,6 +38,9 @@ void plang_fixed_text(char *text, int64_t length, int64_t value,
 void plang_float_text(char *text, int64_t length, double value,
                       int64_t precision);
 
+// STOP: ends the program.
+[[noreturn]] void plang_stop();
+
 // Raises a condition, such as ZERODIVIDE. Without ON-units, which are not
 // supported yet, this ends the program. "where" is the source file and line.
 [[noreturn]] void plang_raise(const char *condition, const char *where);
