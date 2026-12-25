@@ -1,4 +1,7 @@
 /*
+Issue 19: a procedure that is given as an argument has to agree with the
+parameter. Its result could overwrite other memory before.
+
 RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
 */
 main: proc options(main);

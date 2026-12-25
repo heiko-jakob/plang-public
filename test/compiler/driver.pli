@@ -20,6 +20,7 @@ RUN: cp %s %t.copy
 RUN: not plang %t.copy -o %t.copy 2>&1 | FileCheck %s --check-prefix=REPLACE
 REPLACE: error: the output would replace the source file
 
+Issue 21: an included file is protected like the main one.
 RUN: rm -rf %t.dir && mkdir %t.dir
 RUN: echo "a: proc options(main); %%include part; end a;" > %t.dir/a.pli
 RUN: echo "put list(1);" > %t.dir/part.inc

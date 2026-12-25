@@ -1,6 +1,6 @@
 /*
-CALL can call a function, also one with a longer result than the parameter has
-by default. Nothing may be written then.
+Issue 19: CALL can call a function, also one with a longer result than the
+parameter has by default. Nothing may be written then.
 
 RUN: plang %s -emit-llvm -o - | FileCheck %s
 CHECK-LABEL: define internal void @MAIN.P(
