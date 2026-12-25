@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(plang LANGUAGES C CXX)
+project(plang VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,4 +18,8 @@ set(PLANG_TARGETS x86_64 aarch64 s390x CACHE STRING
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
 
+separate_arguments(LLVM_DEFINITIONS_LIST NATIVE_COMMAND ${LLVM_DEFINITIONS})
+
+add_subdirectory(lib)
 add_subdirectory(runtime)
+add_subdirectory(tools/plang)

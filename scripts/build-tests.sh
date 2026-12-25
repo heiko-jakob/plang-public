@@ -13,13 +13,28 @@ rm -rf "$out"
 mkdir -p "$out"
 cp scripts/run-tests.sh "$out"
 cp -r test/run "$out/tests"
+# compile SOURCE_FOLDER TARGET PROGRAM [LINKER]
+compile() {
+  if [ -f "$1/program.pli" ]; then
+    "$build/bin/plang" "$1/program.pli" --target=$2-linux-gnu --linker="${4:-clang}" -o "$3"
+  else
+    "${CXX:-clang++}" --target=$2-linux-gnu -std=c++20 -Wall -Werror -Iruntime \
+      "$1/program.cpp" "$build/lib/plang/$2-linux-gnu/libplang.a" -o "$3"
+  fi
+}
+
 for target in x86_64 aarch64 s390x; do
-  triple=$target-linux-gnu
   mkdir "$out/$target"
   for test in test/run/*/; do
-    name=$(basename "$test")
-    "${CXX:-clang++}" --target=$triple -std=c++20 -Wall -Werror -Iruntime \
-      "$test/program.cpp" "$build/lib/plang/$triple/libplang.a" -o "$out/$target/$name"
+    compile "$test" $target "$out/$target/$(basename "$test")"
+  done
+done
+
+# The same programs, linked with GCC instead of Clang.
+for target in aarch64 s390x; do
+  mkdir "$out/$target-gcc"
+  for test in test/run/*/; do
+    compile "$test" $target "$out/$target-gcc/$(basename "$test")" $target-linux-gnu-gcc
   done
 done
 echo "== Built $(ls -d test/run/*/ | wc -l) programs for each target"

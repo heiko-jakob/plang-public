@@ -12,6 +12,7 @@ arm64 and s390x. The image `build-linux-x86_64` from `another repository` has th
 
 ```
 scripts/build.sh          # the compiler and libplang, in build/
+lit -v test/compiler      # the compiler tests
 scripts/build-tests.sh    # the test programs, for all three targets
 build/run-tests/run-tests.sh x86_64
 ```
@@ -19,11 +20,42 @@ build/run-tests/run-tests.sh x86_64
 To build libplang for fewer targets, set `PLANG_TARGETS`, for example
 `cmake -S . -B build -DPLANG_TARGETS=x86_64`.
 
+## Using
+
+```
+build/bin/plang hello.pli -o hello
+./hello
+```
+
+`--target=s390x-linux-gnu` and `--target=aarch64-linux-gnu` compile for another
+processor. `plang --help` lists all options.
+
+Plang creates the object file itself and calls `clang` to link it.
+`--linker=gcc` uses GCC instead, so Clang is not required. For another processor,
+name the GCC that belongs to it: `--linker=s390x-linux-gnu-gcc`.
+
+## Supported PL/I
+
+One main procedure with these statements:
+
+| Statement | Notes |
+|---|---|
+| `DISPLAY('text');` | At most 126 characters, as in PL/I (F) |
+
+Everything else is reported as not supported yet.
+
 ## Folders
 
 | Folder | Content |
 |---|---|
+| `tools/plang/` | The `plang` command |
+| `lib/Basic/` | Source positions, messages |
+| `lib/Syntax/` | Lexer, parser and syntax tree |
+| `lib/Sema/` | Checks, and the typed tree |
+| `lib/CodeGen/` | LLVM IR and object files |
+| `lib/Driver/` | Runs the stages, calls the linker |
 | `runtime/` | libplang, the library every compiled program is linked with |
+| `test/compiler/` | Trees, LLVM IR and error messages |
 | `test/run/` | Programs that are run on all three targets |
 | `scripts/` | Everyday commands |
 

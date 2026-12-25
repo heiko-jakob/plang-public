@@ -1,0 +1,20 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+hello: proc options(main);
+  display('one);
+/*
+CHECK: :[[#@LINE-2]]:11: error: this constant is not closed with a quote on the same line
+*/
+  ? § display('two');
+/*
+CHECK: :[[#@LINE-2]]:3: error: this character has no meaning in PL/I
+CHECK: :[[#@LINE-3]]:5: error: this character has no meaning in PL/I
+*/
+a_name_of_more_than_31_characters;
+/*
+CHECK: :[[#@LINE-2]]:1: error: this name is longer than 31 characters
+CHECK: :[[#@LINE+2]]:1: error: this comment is not closed with
+*/
+/* display('three');
+end hello;

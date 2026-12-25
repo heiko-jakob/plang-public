@@ -1,0 +1,8 @@
+/*
+RUN: plang %s -dump-typed 2>&1 | FileCheck %s
+CHECK: :[[#@LINE+4]]:11: warning: DISPLAY shows only the first 126 characters
+CHECK: display char(127)
+*/
+hello: proc options(main);
+  display('1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567');
+end hello;

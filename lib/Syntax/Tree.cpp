@@ -1,0 +1,40 @@
+#include "Syntax/Tree.h"
+
+using namespace plang;
+using namespace plang::syntax;
+
+namespace {
+class Dumper {
+public:
+  Dumper(const Source &source, llvm::raw_ostream &out)
+      : source(source), out(out) {}
+
+  void operator()(const Display &display) {
+    out << "  display" << at(display.loc) << '\n';
+    constant(display.message);
+  }
+
+  void constant(const Constant &constant) {
+    out << "    constant '" << constant.text << "'" << at(constant.loc) << '\n';
+  }
+
+  std::string at(Loc loc) const {
+    LineColumn position = source.position(loc);
+    return " <" + std::to_string(position.line) + ":" +
+           std::to_string(position.column) + ">";
+  }
+
+private:
+  const Source &source;
+  llvm::raw_ostream &out;
+};
+} // namespace
+
+void syntax::dump(const Procedure &procedure, const Source &source,
+                  llvm::raw_ostream &out) {
+  Dumper dumper(source, out);
+  out << "procedure " << procedure.name.text << dumper.at(procedure.name.loc)
+      << '\n';
+  for (const Statement &statement : procedure.body)
+    std::visit(dumper, statement);
+}

@@ -1,0 +1,17 @@
+/*
+Comments, empty statements, line breaks, case and quotes.
+RUN: plang %s -dump-typed | FileCheck %s --strict-whitespace
+
+CHECK:      program ODD$NAME_1
+CHECK-NEXT:   display char(12) 'It's /* here'
+CHECK-NEXT:   display char(0) ''
+CHECK-NEXT:   display char(6) 'MiXeD '
+CHECK-NOT:    display
+*/
+odd$name_1 : /* a comment */ PROCEDURE
+  OPTIONS ( Main ) ; ;
+  Display('It''s /* here'); DISPLAY
+    (/* another one */'')
+  ;
+display('MiXeD ');END;
+/* a last comment */

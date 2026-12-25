@@ -1,0 +1,29 @@
+/*
+RUN: plang %s -dump-ast | FileCheck %s --check-prefix=AST --strict-whitespace
+RUN: plang %s -dump-typed | FileCheck %s --check-prefix=TYPED --strict-whitespace
+RUN: plang %s -emit-llvm --target=x86_64-linux-gnu -o - | FileCheck %s --check-prefixes=IR,X86
+RUN: plang %s -emit-llvm --target=aarch64-linux-gnu -o - | FileCheck %s --check-prefixes=IR,ARM
+RUN: plang %s -emit-llvm --target=s390x-linux-gnu -o - | FileCheck %s --check-prefixes=IR,Z
+
+AST:       procedure HELLO <27:1>
+AST-NEXT:    display <28:10>
+AST-NEXT:      constant 'Hello CONSOLE!' <28:18>
+
+TYPED:       program HELLO
+TYPED-NEXT:    display char(14) 'Hello CONSOLE!'
+
+X86: target datalayout = "e-
+X86: target triple = "x86_64-linux-gnu"
+ARM: target datalayout = "e-
+ARM: target triple = "aarch64-linux-gnu"
+Z:   target datalayout = "E-
+Z:   target triple = "s390x-linux-gnu"
+IR:  @[[TEXT:.*]] = private unnamed_addr constant [14 x i8] c"Hello CONSOLE!"
+IR:  @plang_main = constant ptr @HELLO
+IR:  define void @HELLO()
+IR:  call void @plang_display(ptr @[[TEXT]], i64 14)
+IR:  ret void
+*/
+hello: proc options(main);
+         display('Hello CONSOLE!');
+  end hello;

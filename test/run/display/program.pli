@@ -1,0 +1,6 @@
+hello: proc options(main);
+         display('Hello CONSOLE!');
+         display('');
+         display('It''s 100% "PL/I" \n');
+         display('123456789 123456789 123456789 123456789 123456789 123456789 123456789 123456789 123456789 123456789 123456789 123456789 12345678');
+  end hello;

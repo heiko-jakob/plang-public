@@ -1,0 +1,6 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s
+CHECK: :[[#@LINE+2]]:12: error: expected OPTIONS(MAIN): only main procedures are supported so far
+*/
+hello: proc;
+end hello;
