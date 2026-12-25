@@ -11,13 +11,26 @@ difference is missing in the table, or if the table names one that is gone.
 
 | Test | File | Reason |
 |---|---|---|
-| `display` | `console` | Open. `DISPLAY('')` shows nothing on MVS, not even an empty line. |
-| `files-two` | `SECOND` | Open. The program ends with `PUT SKIP`. PL/I (F) also writes the line that this starts, so the file ends with an empty line. |
-| `put-layout` | `sysprint` | Open. The same as in `files-two`. |
 | `file-dd` | `all` | Not run on MVS: it tests paths on Linux. |
 | `file-cannot-open` | `all` | Not run on MVS: it tests paths on Linux. |
 
 `all` stands for a test without a reference.
+
+## Details the manual leaves open
+
+Plang follows PL/I (F) where the manual GC28-8201-2 has no clear rule:
+
+- A blank follows each list item. If the item fills its line, the blank starts the
+  next line, so the item after it stands at position 25 there. The test
+  `put-full-line` shows this. Plang does not write the blank at the end of a line.
+- The current line is always written when a file is closed, even if it is empty. So
+  a program that ends with `PUT SKIP` leaves an empty line at the end.
+
+In two points PL/I (F) does not do what the manual says, and Plang follows PL/I (F):
+
+- `DISPLAY` shows up to 126 characters. The manual says 72 (page 364).
+- `DISPLAY('')` shows nothing and the program goes on. The manual lists the ON-code
+  1005 for it (page 311), so it should raise ERROR.
 
 ## How the results were made
 
