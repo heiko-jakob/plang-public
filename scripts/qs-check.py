@@ -94,7 +94,7 @@ def review(url, model, part):
         },
     }
     try:
-        answer = ask(url, "/api/chat", question, timeout=1500)
+        answer = ask(url, "/api/chat", question, timeout=3000)
         text = answer["message"]["content"].strip()
     except (OSError, ValueError, KeyError) as error:
         fail(f"the check stopped with {type(error).__name__}")
