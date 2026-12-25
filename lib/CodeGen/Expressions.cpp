@@ -225,8 +225,10 @@ llvm::Value *Generator::fixedOperation(const Expression &source) {
     return checkFixed(left, type, source.loc);
   }
   case Expression::Multiply: {
-    llvm::Type *wide =
-        type.binary ? builder.getInt64Ty() : builder.getInt128Ty();
+    // A decimal constant that became binary can have more than 31 digits, so 64
+    // bits are only enough for a result that is not checked.
+    bool checked = type.precision == maxPrecision(Type::Fixed, type.binary);
+    llvm::Type *wide = checked ? builder.getInt128Ty() : builder.getInt64Ty();
     return checkFixed(builder.CreateMul(builder.CreateSExt(left, wide),
                                         builder.CreateSExt(right, wide)),
                       type, source.loc);
