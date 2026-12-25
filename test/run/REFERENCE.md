@@ -60,8 +60,12 @@ scripts/record-reference.sh put hello  # some tests
 ```
 
 Besides `program.pli`, a test can hold `sysin`, the input for `GET`, and
-`include/NAME.pli`, the texts for `%INCLUDE`. Files have to be declared with `FILE
-STREAM` or `FILE RECORD`, in this order, so that the script finds them.
+`include/NAME.pli`, the texts for `%INCLUDE`. `external/NAME.pli` are more external
+procedures, compiled separately and linked with the program, and `options` holds
+compiler options. Files have to be declared with `FILE
+STREAM` or `FILE RECORD`, in this order, so that the script finds them. The keys
+of `INDEXED` and `REGIONAL(3)` files have 5 characters. These files, and those with
+`REGIONAL(1)`, are not printed, so the program has to read them itself.
 
 The jobs and listings stay in `build/reference`. Do not commit them.
 

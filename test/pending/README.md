@@ -11,6 +11,7 @@ the results were made, and how a program moves to `test/run`.
 | `flow-` | `IF`, `DO`, `GO TO`, `STOP`, `RETURN`, comparisons |
 | `str-` | Character and bit strings |
 | `proc-` | Procedures, functions, blocks, scope of names |
+| `ext-` | Several external procedures, `EXTERNAL` variables and files |
 | `macro-` | `%INCLUDE` and the preprocessor |
 | `agg-` | Arrays and structures, `DEFINED` |
 | `mem-` | `BASED`, `CONTROLLED` and `AREA` storage |
@@ -18,6 +19,8 @@ the results were made, and how a program moves to `test/run`.
 | `io-` | Stream and record files, formats, pages |
 | `on-` | Conditions and ON-units |
 | `end-` | Programs that end with an error or a return code |
+| `task-` | Tasks and events |
+| `lex-` | The 48-character set |
 | `demo-` | Small complete programs |
 
 ## Where PL/I (F) does something unexpected
@@ -28,15 +31,13 @@ the results were made, and how a program moves to `test/run`.
 - `proc-recursive`: `DOWN` needs its `ENTRY` declaration. Without it, `N - 1` is
   passed with another precision than the parameter has, and the program crashes.
 - `mem-list`: uses `FIXED BINARY(31)`, because `PUT LIST` of a `FIXED BINARY(15)`
-  crashes if the value is at the very end of the allocated storage.
+  crashes if the value is at the very end of the allocated storage. `ext-controlled`
+  avoids it in the same way.
 - `end-zerodivide`, `on-error-function`: the messages of the library contain
   offsets in the machine code, so Plang cannot write exactly the same.
 
 ## Not covered yet
 
-- Tasks: `TASK`, `EVENT`, `WAIT`, `PRIORITY`
-- `INDEXED` and `REGIONAL` files, `KEY` and other direct access, `TELEPROCESSING`
-- Several external procedures in one program, `EXTERNAL` variables
-- Sterling pictures and constants, the 48-character set
-- `DISPLAY` with `REPLY`
-- The conditions `TRANSMIT`, `RECORD` and `KEY`
+- Files for teleprocessing, and `REGIONAL(2)` files
+- `DISPLAY` with `REPLY`, because it needs an operator
+- The condition `TRANSMIT`, because it needs a broken device
