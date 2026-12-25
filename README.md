@@ -50,12 +50,13 @@ One main procedure with these statements:
 
 | Statement | Notes |
 |---|---|
-| `name, name, ... = value;` | Assigns a number to one or more variables |
+| `name, name, ... = value;` | Assigns a value to one or more variables |
 | `DECLARE name attributes;` | Variables and print files, see below. `DCL` is the short form |
 | `DISPLAY(value);` | At most 126 characters, and nothing for an empty text, as in PL/I (F) |
 | `IF condition THEN ... ELSE ...` | A condition is a comparison or a number, which is true from 1 or -1 on |
 | `DO; ... END;` | Every form of PL/I (F): `WHILE`, `TO`, `BY`, and several specifications, such as `DO I = 1, 5 TO 9 BY 2;` |
 | `GO TO label;` | To any place in the procedure, except into a loop. `END label;` closes all groups inside that one too |
+| `SUBSTR(name, start, length) = value;` | Changes a part of a text |
 | `PUT FILE(name) SKIP(n) LIST(value, ...);` | Writes to a file, or to SYSPRINT without `FILE`. `SKIP` or `LIST` can be left out |
 | `RETURN;`, `STOP;` | Both end the program with exit code 0 |
 
@@ -63,6 +64,7 @@ One main procedure with these statements:
 |---|---|
 | `FIXED BINARY(p,q)` | Up to 31 binary digits, `q` of them behind the point |
 | `FLOAT DECIMAL(p)`, `FLOAT BINARY(p)` | Up to 16 decimal or 53 binary digits |
+| `CHARACTER(n)`, `CHARACTER(n) VARYING` | Texts of up to 32767 characters, with a fixed or a changing length |
 | `INITIAL(constant)` | The first value of a variable |
 | `FILE STREAM OUTPUT PRINT` | A print file |
 
@@ -72,6 +74,10 @@ One main procedure with these statements:
 - **Comparisons:** `= ^= < <= > >= ^< ^>`, combined with `&`, `|` and `^`. The sign
   for "not" can also be `¬` or `~`. The result is a bit, `'1'B` or `'0'B`. Longer
   bit strings and bit variables are not supported yet.
+- **Texts:** `||`, `SUBSTR`, `LENGTH`, `INDEX`, comparisons, and `(3)'AB'` for
+  `'ABABAB'`. Numbers become texts where one is needed, but not the other way
+  round yet. Texts are compared in ASCII order: digits come before letters, and
+  capital letters before small ones. EBCDIC has the opposite order.
 - **Constants** such as `2.5` are `FIXED DECIMAL`, as always in PL/I. Variables of
   that type are not supported yet.
 - **Names without `DECLARE`** are `FIXED BINARY(15)` if they start with I to N, and

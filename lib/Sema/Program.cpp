@@ -54,6 +54,14 @@ static const char *operationName(Expression::Operation operation) {
     return "or";
   case Expression::Not:
     return "not";
+  case Expression::Concatenate:
+    return "concatenate";
+  case Expression::Substring:
+    return "substring";
+  case Expression::Length:
+    return "length";
+  case Expression::Index:
+    return "index";
   }
   return "";
 }
@@ -78,6 +86,14 @@ struct Dumper {
   void operator()(const Assign &assign) {
     begin("assign ") << assign.target->name << " = ";
     line(*assign.value);
+    if (assign.start) {
+      begin("  start ");
+      line(*assign.start);
+    }
+    if (assign.length) {
+      begin("  length ");
+      line(*assign.length);
+    }
   }
 
   void operator()(const Display &display) {

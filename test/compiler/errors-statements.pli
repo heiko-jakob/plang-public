@@ -57,10 +57,6 @@ CHECK-DAG: :[[#@LINE-2]]:6: error: text cannot be converted to a number yet
 /*
 CHECK-DAG: :[[#@LINE-2]]:8: error: bit strings are not supported yet, so & and | need two comparisons
 */
-  if 'x' = 'y' then stop;
-/*
-CHECK-DAG: :[[#@LINE-2]]:10: error: comparing texts is not supported yet
-*/
   if ^1 then stop;
 /*
 CHECK-DAG: :[[#@LINE-2]]:6: error: bit strings are not supported yet, so ^ needs a comparison

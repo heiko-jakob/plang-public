@@ -41,23 +41,24 @@ static StringRef fullAttribute(StringRef name) {
 // Attributes are known by their full form here.
 static bool isAttribute(StringRef name) {
   static const llvm::StringSet<> names = {
-      "AUTOMATIC", "BINARY", "DECIMAL",  "FILE",  "FIXED", "FLOAT",
-      "INITIAL",   "OUTPUT", "INTERNAL", "PRINT", "REAL",  "STREAM"};
+      "AUTOMATIC", "BINARY", "CHARACTER", "DECIMAL",  "FILE",
+      "FIXED",     "FLOAT",  "INITIAL",   "INTERNAL", "OUTPUT",
+      "PRINT",     "REAL",   "STREAM",    "VARYING"};
   return names.contains(name);
 }
 
 // Attributes of PL/I (F) that Plang does not know yet.
 static bool isLaterAttribute(StringRef name) {
   static const llvm::StringSet<> names = {
-      "ALIGNED",     "AREA",      "BACKWARDS", "BASED",      "BIT",
-      "BUFFERED",    "BUILTIN",   "CELL",      "CHARACTER",  "COMPLEX",
-      "CONTROLLED",  "DEFINED",   "DIRECT",    "ENTRY",      "ENVIRONMENT",
-      "EVENT",       "EXCLUSIVE", "EXTERNAL",  "GENERIC",    "INPUT",
-      "IRREDUCIBLE", "KEYED",     "LABEL",     "LIKE",       "OFFSET",
-      "PACKED",      "PICTURE",   "POINTER",   "POSITION",   "RECORD",
-      "REDUCIBLE",   "RETURNS",   "SECONDARY", "SEQUENTIAL", "SETS",
-      "STATIC",      "TASK",      "TRANSIENT", "UNALIGNED",  "UNBUFFERED",
-      "UPDATE",      "USES",      "VARYING"};
+      "ALIGNED",   "AREA",      "BACKWARDS",  "BASED",       "BIT",
+      "BUFFERED",  "BUILTIN",   "CELL",       "COMPLEX",     "CONTROLLED",
+      "DEFINED",   "DIRECT",    "ENTRY",      "ENVIRONMENT", "EVENT",
+      "EXCLUSIVE", "EXTERNAL",  "GENERIC",    "INPUT",       "IRREDUCIBLE",
+      "KEYED",     "LABEL",     "LIKE",       "OFFSET",      "PACKED",
+      "PICTURE",   "POINTER",   "POSITION",   "RECORD",      "REDUCIBLE",
+      "RETURNS",   "SECONDARY", "SEQUENTIAL", "SETS",        "STATIC",
+      "TASK",      "TRANSIENT", "UNALIGNED",  "UNBUFFERED",  "UPDATE",
+      "USES"};
   return names.contains(name);
 }
 
@@ -109,6 +110,8 @@ private:
   bool putList(Put &put);
   bool expression(Expression &result, int lowest = 1);
   bool factor(Expression &result);
+  void string(Expression &result);
+  bool repeated(Expression &result);
   bool reference(Expression &result);
   bool arguments(std::vector<Expression> &result);
 
@@ -222,6 +225,36 @@ bool Parser::reference(Expression &result) {
   return arguments(result.operands);
 }
 
+// 'text' or '101'B
+void Parser::string(Expression &result) {
+  size_t end = token().end;
+  result = operation(Expression::String);
+  if (token().is("B") && token().begin == end) {
+    result.kind = Expression::Bits;
+    advance();
+  }
+}
+
+// (3)'AB' is the same as 'ABABAB'.
+bool Parser::repeated(Expression &result) {
+  Loc loc = token().begin;
+  advance();
+  unsigned count;
+  if (StringRef(token().text).getAsInteger(10, count))
+    return error("the repetition factor of a string has to be a whole number");
+  size_t length = token(2).text.size();
+  if (length && count > 32767 / length)
+    return error("this string is longer than 32767 characters");
+  pos += 2;
+  string(result);
+  result.loc = loc;
+  std::string text;
+  for (unsigned i = 0; length && i < count; ++i)
+    text += result.text;
+  result.text = text;
+  return true;
+}
+
 bool Parser::factor(Expression &result) {
   const Token &first = token();
   if (first.is('+') || first.is('-') || first.is('^')) {
@@ -229,18 +262,18 @@ bool Parser::factor(Expression &result) {
     return factor(result.operands.emplace_back());
   }
 
-  if (first.is('(')) {
+  if (first.is('(') && token(1).kind == Token::Number && token(2).is(')') &&
+      token(3).kind == Token::String) {
+    if (!repeated(result))
+      return false;
+  } else if (first.is('(')) {
     advance();
     if (!expression(result) || !expect(')', "to close the parentheses"))
       return false;
   } else if (first.kind == Token::Number) {
     result = operation(Expression::Number);
   } else if (first.kind == Token::String) {
-    result = operation(Expression::String);
-    if (token().is("B") && token().begin == first.end) {
-      result.kind = Expression::Bits;
-      advance();
-    }
+    string(result);
   } else if (first.kind == Token::Identifier) {
     if (!reference(result))
       return false;

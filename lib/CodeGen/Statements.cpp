@@ -4,11 +4,13 @@ using namespace plang;
 using namespace llvm;
 
 // The runtime functions called here are declared in runtime/runtime.h.
-CallInst *Generator::call(StringRef name, ArrayRef<llvm::Value *> arguments) {
+CallInst *Generator::call(StringRef name, ArrayRef<llvm::Value *> arguments,
+                          llvm::Type *result) {
   SmallVector<llvm::Type *> types;
   for (llvm::Value *argument : arguments)
     types.push_back(argument->getType());
-  auto *type = FunctionType::get(builder.getVoidTy(), types, false);
+  auto *type =
+      FunctionType::get(result ? result : builder.getVoidTy(), types, false);
   return builder.CreateCall(module.getOrInsertFunction(name, type), arguments);
 }
 
@@ -26,6 +28,12 @@ llvm::Value *Generator::buffer(int length) {
                               nullptr, "buffer");
 }
 
+void Generator::releaseTexts() {
+  if (stack)
+    builder.CreateStackRestore(stack);
+  stack = nullptr;
+}
+
 llvm::Type *Generator::storageType(const Type &type) {
   switch (type.kind) {
   case Type::Fixed:
@@ -36,11 +44,16 @@ llvm::Type *Generator::storageType(const Type &type) {
                                  : builder.getInt16Ty();
   case Type::Float:
     return floatType(type);
-  case Type::Character:
-  case Type::Bit:
-    break;
+  case Type::Character: {
+    auto *text = ArrayType::get(builder.getInt8Ty(), type.length);
+    // The current length stands in front of the text.
+    return type.varying ? StructType::get(builder.getInt16Ty(), text)
+                        : static_cast<llvm::Type *>(text);
   }
-  llvm_unreachable("this type has no variables yet");
+  case Type::Bit: // one bit, only temporary so far
+    return builder.getInt1Ty();
+  }
+  llvm_unreachable("unknown type");
 }
 
 // Creates a PlangFile, see runtime/runtime.h.
@@ -55,10 +68,28 @@ GlobalVariable *Generator::file(const typed::File &file) {
 }
 
 void Generator::operator()(const typed::Assign &assign) {
-  llvm::Value *value = number(*assign.value);
-  if (assign.target->type.kind == Type::Fixed)
-    value = builder.CreateTrunc(value, storageType(assign.target->type));
-  builder.CreateStore(value, variables[assign.target]);
+  const Type &type = assign.target->type;
+  llvm::Value *target = variables[assign.target];
+  Value value = expression(*assign.value);
+  if (type.kind != Type::Character) {
+    if (type.kind == Type::Fixed)
+      value.value = builder.CreateTrunc(value.value, storageType(type));
+    builder.CreateStore(value.value, target);
+  } else if (assign.start) {
+    Value part =
+        substring(load(assign.target), *assign.start, assign.length.get());
+    copy(part.value, part.length, value);
+  } else if (type.varying) {
+    llvm::Value *length = builder.CreateBinaryIntrinsic(
+        Intrinsic::umin, value.length, builder.getInt64(type.length));
+    builder.CreateMemMove(
+        builder.CreateConstGEP1_64(builder.getInt8Ty(), target, 2),
+        MaybeAlign(), value.value, MaybeAlign(), length);
+    builder.CreateStore(builder.CreateTrunc(length, builder.getInt16Ty()),
+                        target);
+  } else {
+    copy(target, builder.getInt64(type.length), value);
+  }
 }
 
 void Generator::operator()(const typed::Display &display) {
@@ -77,8 +108,10 @@ void Generator::operator()(const typed::PutList &put) {
 }
 
 void Generator::body(const typed::Body &statements) {
-  for (const typed::Statement &statement : statements)
+  for (const typed::Statement &statement : statements) {
     std::visit(*this, statement.content);
+    releaseTexts();
+  }
 }
 
 BasicBlock *Generator::labelBlock(const typed::Label *label) {
@@ -102,7 +135,9 @@ void Generator::operator()(const typed::GoTo &jump) {
 void Generator::operator()(const typed::If &branch) {
   BasicBlock *thenBlock = block("then"), *elseBlock = block("else"),
              *end = block("endif");
-  builder.CreateCondBr(number(*branch.condition), thenBlock, elseBlock);
+  llvm::Value *condition = number(*branch.condition);
+  releaseTexts();
+  builder.CreateCondBr(condition, thenBlock, elseBlock);
   builder.SetInsertPoint(thenBlock);
   body(branch.thenBody);
   builder.CreateBr(end);
@@ -138,11 +173,11 @@ void Generator::operator()(const typed::Loop &loop) {
     BasicBlock *test = block("test");
     builder.CreateBr(test);
     builder.SetInsertPoint(test);
+    llvm::Value *condition = builder.getTrue();
     if (specification.condition)
-      builder.CreateCondBr(number(*specification.condition), bodyBlock,
-                           starts[i + 1]);
-    else
-      builder.CreateBr(bodyBlock);
+      condition = number(*specification.condition);
+    releaseTexts();
+    builder.CreateCondBr(condition, bodyBlock, starts[i + 1]);
 
     if (!specification.repeats) {
       nexts.push_back(starts[i + 1]);
@@ -188,9 +223,13 @@ void Generator::run(const typed::Program &program) {
       BasicBlock::Create(module.getContext(), "entry", procedure));
   for (const typed::File &used : program.files)
     files.push_back(file(used));
-  for (const auto &variable : program.variables)
-    variables[variable.get()] = builder.CreateAlloca(
-        storageType(variable->type), nullptr, variable->name);
+  for (const auto &variable : program.variables) {
+    llvm::Value *place = builder.CreateAlloca(storageType(variable->type),
+                                              nullptr, variable->name);
+    variables[variable.get()] = place;
+    if (variable->type.varying)
+      builder.CreateStore(builder.getInt16(0), place);
+  }
   body(program.body);
   builder.CreateRetVoid();
 
