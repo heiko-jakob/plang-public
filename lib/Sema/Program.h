@@ -21,6 +21,8 @@ struct Entry {
   // they are.
   bool hasParameters = true;
   std::vector<std::optional<Type>> parameters; // without a type: as they are
+  // False for a parameter declared without RETURNS.
+  bool hasResult = true;
   Type result;
 };
 

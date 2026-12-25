@@ -162,9 +162,13 @@ typed::ExpressionPtr Analyzer::number(const syntax::Expression &source) {
 
 typed::ExpressionPtr Analyzer::reference(const syntax::Expression &source) {
   const Meaning *found = lookUp(source.text);
-  if (found && (found->procedure ||
-                (found->variable && found->variable->type.kind == Type::Entry)))
+  if (found &&
+      (found->procedure ||
+       (found->variable && found->variable->type.kind == Type::Entry))) {
+    if (found->variable)
+      usedResults.insert(found->variable);
     return call(source, *found);
+  }
   if (source.operands.empty()) {
     const typed::Variable *variable = findVariable(source.text, source.loc);
     return variable ? load(variable, source.loc) : nullptr;
@@ -200,6 +204,10 @@ typed::ExpressionPtr Analyzer::call(const syntax::Expression &source,
         argument(source.operands[i],
                  known && i < needed ? entry.parameters[i] : std::nullopt);
     valid &= value != nullptr;
+    if (value && value->operation == Operation::EntryValue &&
+        callee.procedure && i < needed)
+      entryArguments.push_back({callee.procedure->parameters[i],
+                                value->procedure, value->variable, value->loc});
     if (!known || i < needed)
       result->operands.push_back(std::move(value));
   }

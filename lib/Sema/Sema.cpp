@@ -23,6 +23,7 @@ void Analyzer::run(const syntax::Procedure &procedure) {
   scope = &addScope(&procedure, main, main->block.get());
   declareNames(procedure.body);
   enter(*scope, procedure.body);
+  checkEntryArguments();
 }
 
 Analyzer::Scope &Analyzer::addScope(const void *source,
@@ -339,12 +340,67 @@ void Analyzer::checkEntries() {
   }
 }
 
+// A procedure has to agree with the parameter it is given to: its result would
+// overwrite other memory if it is longer. A parameter without RETURNS can stand
+// for any procedure, as long as only CALL uses it.
+void Analyzer::checkEntryArguments() {
+  // What a parameter is passed on to can use the result too.
+  for (bool changed = true; changed;) {
+    changed = false;
+    for (const EntryArgument &argument : entryArguments)
+      if (argument.variable && usedResults.count(argument.parameter))
+        changed |= usedResults.insert(argument.variable).second;
+  }
+  for (const EntryArgument &argument : entryArguments) {
+    const typed::Entry &wanted = argument.parameter->entry;
+    const typed::Entry &given = argument.procedure ? argument.procedure->entry
+                                                   : argument.variable->entry;
+    const std::string &name =
+        argument.procedure ? argument.procedure->name : argument.variable->name;
+    bool isUsed = usedResults.count(argument.parameter);
+    if ((isUsed || (wanted.hasResult && given.hasResult)) &&
+        !(wanted.result == given.result))
+      error(argument.loc, "the parameter " + argument.parameter->name +
+                              " needs a procedure that returns " +
+                              wanted.result.text() + ", but " + name +
+                              " returns " + given.result.text());
+    // The parameters of a procedure itself are always known.
+    if (!wanted.hasParameters || (argument.variable && !given.hasParameters))
+      continue;
+    // As in a direct call, too many arguments do no harm.
+    size_t count = given.parameters.size();
+    if (count > wanted.parameters.size()) {
+      error(argument.loc, name + " needs " + llvm::Twine(count) +
+                              (count == 1 ? " argument" : " arguments") +
+                              ", but the parameter " +
+                              argument.parameter->name + " gives only " +
+                              llvm::Twine(wanted.parameters.size()));
+      continue;
+    }
+    for (size_t i = 0; i < count; ++i) {
+      const std::optional<Type> &from = wanted.parameters[i],
+                                &to = given.parameters[i];
+      if (!from || !to || *from == *to)
+        continue;
+      // CHARACTER(*) takes texts of every length.
+      if (to->adjustable && from->kind == Type::Character &&
+          from->varying == to->varying)
+        continue;
+      error(argument.loc, "the parameter " + argument.parameter->name +
+                              " gives " + from->text() + " as argument " +
+                              llvm::Twine(i + 1) + ", but " + name + " needs " +
+                              to->text());
+    }
+  }
+}
+
 typed::Entry Analyzer::entry(const std::string &name,
                              const syntax::Declare::Attribute *entry,
                              const syntax::Declare::Attribute *returns) {
   typed::Entry result;
   result.result = defaultType(name);
   result.hasParameters = entry && entry->hasTypes;
+  result.hasResult = returns;
   auto type = [&](const syntax::Declare::Attribute &attribute,
                   const std::vector<syntax::Declare::Attribute> &attributes)
       -> std::optional<Type> {
