@@ -26,7 +26,10 @@ void plang_stop() {
 }
 
 void plang_raise(const char *condition, const char *where) {
-  fprintf(stderr, "plang: %s at %s\n", condition, where);
+  if (where)
+    fprintf(stderr, "plang: %s at %s\n", condition, where);
+  else
+    fprintf(stderr, "plang: %s\n", condition);
   fail();
 }
 

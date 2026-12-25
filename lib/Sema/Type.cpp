@@ -26,9 +26,12 @@ std::string Type::text() const {
     return std::string("float ") + (binary ? "bin(" : "dec(") +
            std::to_string(precision) + ")";
   case Character:
-    return "char(" + std::to_string(length) + ")" + (varying ? " var" : "");
+    return "char(" + (adjustable ? "*" : std::to_string(length)) + ")" +
+           (varying ? " var" : "");
   case Bit:
     return "bit(" + std::to_string(length) + ")";
+  case Entry:
+    return "entry";
   }
   return "";
 }

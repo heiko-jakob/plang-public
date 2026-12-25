@@ -97,6 +97,8 @@ typed::ExpressionPtr Analyzer::expression(const syntax::Expression &source) {
     result->integer = source.text == "1";
     return result;
   }
+  case syntax::Expression::Asterisk:
+    return error(source.loc, "'*' is not possible here");
   case syntax::Expression::Number:
     return number(source);
   case syntax::Expression::Reference:
@@ -159,14 +161,102 @@ typed::ExpressionPtr Analyzer::number(const syntax::Expression &source) {
 }
 
 typed::ExpressionPtr Analyzer::reference(const syntax::Expression &source) {
+  const Meaning *found = lookUp(source.text);
+  if (found && (found->procedure ||
+                (found->variable && found->variable->type.kind == Type::Entry)))
+    return call(source, *found);
   if (source.operands.empty()) {
     const typed::Variable *variable = findVariable(source.text, source.loc);
     return variable ? load(variable, source.loc) : nullptr;
   }
-  if (names.count(source.text))
+  if (found)
     return error(source.loc,
                  source.text + " is neither an array nor a function");
   return builtin(source);
+}
+
+typed::ExpressionPtr Analyzer::call(const syntax::Expression &source,
+                                    const Meaning &callee) {
+  const typed::Entry &entry =
+      callee.procedure ? callee.procedure->entry : callee.variable->entry;
+  bool known = callee.procedure || entry.hasParameters;
+  size_t given = source.operands.size(), needed = entry.parameters.size();
+  if (known && given < needed)
+    return error(source.loc, source.text + " needs " + llvm::Twine(needed) +
+                                 (needed == 1 ? " argument" : " arguments"));
+  if (known && given > needed) // legal in PL/I (F)
+    diagnostics.warning(source.operands[needed].loc,
+                        source.text + " has only " + llvm::Twine(needed) +
+                            (needed == 1 ? " parameter" : " parameters") +
+                            ", so this argument is ignored");
+
+  ExpressionPtr result = make(Operation::Call, entry.result, source.loc);
+  result->procedure = callee.procedure;
+  if (callee.variable)
+    result->variable = use(callee.variable);
+  bool valid = true;
+  for (size_t i = 0; i < given; ++i) {
+    ExpressionPtr value =
+        argument(source.operands[i],
+                 known && i < needed ? entry.parameters[i] : std::nullopt);
+    valid &= value != nullptr;
+    if (!known || i < needed)
+      result->operands.push_back(std::move(value));
+  }
+  return valid ? std::move(result) : nullptr;
+}
+
+// The procedure itself, if it is given as an argument without parentheses.
+typed::ExpressionPtr Analyzer::entryArgument(const syntax::Expression &source) {
+  if (source.kind != syntax::Expression::Reference ||
+      !source.operands.empty() || source.inParentheses)
+    return nullptr;
+  const Meaning *found = lookUp(source.text);
+  if (!found)
+    return nullptr;
+  ExpressionPtr result =
+      make(Operation::EntryValue, Type{.kind = Type::Entry}, source.loc);
+  result->procedure = found->procedure;
+  if (found->variable && found->variable->type.kind == Type::Entry)
+    result->variable = use(found->variable);
+  return result->procedure || result->variable ? std::move(result) : nullptr;
+}
+
+// An argument is passed by reference if it is a variable of the right type.
+// Otherwise the parameter gets a converted copy. Without a type, the argument
+// is passed as it is.
+typed::ExpressionPtr Analyzer::argument(const syntax::Expression &source,
+                                        const std::optional<Type> &type) {
+  if (!type || type->kind == Type::Entry) {
+    if (ExpressionPtr result = entryArgument(source))
+      return result;
+    if (type)
+      return error(source.loc, "expected the name of a procedure here");
+  }
+
+  ExpressionPtr value = expression(source);
+  if (!value)
+    return nullptr;
+  const Type &from = value->type;
+  Type to = type.value_or(from);
+  bool isVariable =
+      value->operation == Operation::Load && !source.inParentheses;
+  bool anyText = to.adjustable && from.kind == Type::Character &&
+                 to.varying == from.varying;
+  if (isVariable && (from == to || anyText)) {
+    value->operation = Operation::Reference;
+    return value;
+  }
+  // The manual, chapter 12: CHARACTER(*) gets the highest length of a varying
+  // text, not the current one. PL/I (F) does the same for expressions.
+  if (to.adjustable && !to.varying && from.varying && !from.adjustable) {
+    Type longest = Type::character(from.length);
+    value = make(Operation::Convert, longest, source.loc, std::move(value));
+  }
+  value = toType(std::move(value), to);
+  if (!value)
+    return nullptr;
+  return make(Operation::Copy, to, source.loc, std::move(value));
 }
 
 // Built-in functions of PL/I (F) that Plang does not know yet.
@@ -307,13 +397,18 @@ typed::ExpressionPtr Analyzer::stringBuiltin(const syntax::Expression &source) {
     return make(Operation::Index, Type::fixed(true, 15), source.loc,
                 std::move(text), toCharacter(std::move(second)));
 
+  if (second->operation == Operation::Constant && !type.adjustable)
+    type.length =
+        std::clamp<int64_t>(type.length - second->integer + 1, 0, type.length);
   ExpressionPtr length;
   if (count == 3) {
     length = wholeNumber(source.operands[2]);
     if (!length)
       return nullptr;
-    if (length->operation == Operation::Constant)
+    if (length->operation == Operation::Constant) {
       type.length = std::clamp<int64_t>(length->integer, 0, type.length);
+      type.adjustable = false;
+    }
   }
   type.varying = true;
   ExpressionPtr result = make(Operation::Substring, type, source.loc,
@@ -406,6 +501,7 @@ typed::ExpressionPtr Analyzer::concatenation(Loc loc, ExpressionPtr left,
   right = toCharacter(std::move(right));
   Type type = Type::character(left->type.length + right->type.length,
                               left->type.varying || right->type.varying);
+  type.adjustable = left->type.adjustable || right->type.adjustable;
   // A || B || C is put together in one step.
   if (left->operation == Operation::Concatenate) {
     left->type = type;

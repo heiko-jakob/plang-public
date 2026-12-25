@@ -3,6 +3,7 @@ add_library(plang-lib STATIC
   Basic/Source.cpp
   CodeGen/CodeGen.cpp
   CodeGen/Expressions.cpp
+  CodeGen/Procedures.cpp
   CodeGen/Statements.cpp
   Driver/Driver.cpp
   Driver/Linker.cpp

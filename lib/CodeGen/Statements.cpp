@@ -22,10 +22,20 @@ BasicBlock *Generator::block(const Twine &name) {
 // Space for a temporary text of a fixed length. It is taken at the start of the
 // procedure, so that a loop does not use up the stack.
 llvm::Value *Generator::buffer(int length) {
+  return atEntry(ArrayType::get(builder.getInt8Ty(), length), "buffer");
+}
+
+AllocaInst *Generator::atEntry(llvm::Type *type, const Twine &name) {
   BasicBlock &entry = builder.GetInsertBlock()->getParent()->getEntryBlock();
-  IRBuilder<> atEntry(&entry, entry.begin());
-  return atEntry.CreateAlloca(ArrayType::get(builder.getInt8Ty(), length),
-                              nullptr, "buffer");
+  return IRBuilder<>(&entry, entry.begin()).CreateAlloca(type, nullptr, name);
+}
+
+llvm::Value *Generator::space(int most, llvm::Value *length) {
+  if (most <= 256)
+    return buffer(most);
+  if (!stack)
+    stack = builder.CreateStackSave();
+  return builder.CreateAlloca(builder.getInt8Ty(), length);
 }
 
 void Generator::releaseTexts() {
@@ -52,44 +62,47 @@ llvm::Type *Generator::storageType(const Type &type) {
   }
   case Type::Bit: // one bit, only temporary so far
     return builder.getInt1Ty();
+  case Type::Entry: // the function and its frame
+    return StructType::get(pointer, pointer);
   }
   llvm_unreachable("unknown type");
 }
 
-// Creates a PlangFile, see runtime/runtime.h.
-GlobalVariable *Generator::file(const typed::File &file) {
-  Constant *name =
-      builder.CreateGlobalString(file.ddname, "ddname", 0, &module);
-  Constant *closed = ConstantPointerNull::get(pointer);
-  Constant *value = ConstantStruct::getAnon({name, closed});
-  return new GlobalVariable(module, value->getType(), /*isConstant=*/false,
-                            GlobalValue::InternalLinkage, value,
-                            "file." + file.name);
-}
-
 void Generator::operator()(const typed::Assign &assign) {
   const Type &type = assign.target->type;
-  llvm::Value *target = variables[assign.target];
+  llvm::Value *target = address(assign.target);
   Value value = expression(*assign.value);
+  llvm::Value *length = declaredLength(assign.target);
+  if (!assign.start) {
+    store(type, target, length, value);
+    return;
+  }
+  Value part =
+      substring(load(type, target, length), *assign.start, assign.length.get());
+  copy(part.value, part.length, value);
+}
+
+void Generator::store(const Type &type, llvm::Value *place, llvm::Value *length,
+                      Value value) {
   if (type.kind != Type::Character) {
     if (type.kind == Type::Fixed)
       value.value = builder.CreateTrunc(value.value, storageType(type));
-    builder.CreateStore(value.value, target);
-  } else if (assign.start) {
-    Value part =
-        substring(load(assign.target), *assign.start, assign.length.get());
-    copy(part.value, part.length, value);
+    builder.CreateStore(value.value, place);
   } else if (type.varying) {
-    llvm::Value *length = builder.CreateBinaryIntrinsic(
-        Intrinsic::umin, value.length, builder.getInt64(type.length));
+    length =
+        builder.CreateBinaryIntrinsic(Intrinsic::umin, value.length, length);
     builder.CreateMemMove(
-        builder.CreateConstGEP1_64(builder.getInt8Ty(), target, 2),
-        MaybeAlign(), value.value, MaybeAlign(), length);
+        builder.CreateConstGEP1_64(builder.getInt8Ty(), place, 2), MaybeAlign(),
+        value.value, MaybeAlign(), length);
     builder.CreateStore(builder.CreateTrunc(length, builder.getInt16Ty()),
-                        target);
+                        place);
   } else {
-    copy(target, builder.getInt64(type.length), value);
+    copy(place, length, value);
   }
+}
+
+void Generator::operator()(const typed::CallStatement &statement) {
+  call(*statement.call);
 }
 
 void Generator::operator()(const typed::Display &display) {
@@ -128,7 +141,7 @@ void Generator::operator()(const typed::Label *label) {
 }
 
 void Generator::operator()(const typed::GoTo &jump) {
-  builder.CreateBr(labelBlock(jump.label));
+  jumpTo(jump.label);
   afterJump();
 }
 
@@ -158,11 +171,8 @@ void Generator::operator()(const typed::Loop &loop) {
   starts.push_back(block("enddo"));
 
   llvm::Value *active = nullptr;
-  if (count > 1) {
-    BasicBlock &entry = builder.GetInsertBlock()->getParent()->getEntryBlock();
-    active = IRBuilder<>(&entry, entry.begin())
-                 .CreateAlloca(builder.getInt32Ty(), nullptr, "specification");
-  }
+  if (count > 1)
+    active = atEntry(builder.getInt32Ty(), "specification");
   builder.CreateBr(starts[0]);
   for (size_t i = 0; i < count; ++i) {
     const typed::Loop::Specification &specification = loop.specifications[i];
@@ -204,7 +214,19 @@ void Generator::operator()(const typed::Loop &loop) {
   builder.SetInsertPoint(starts[count]);
 }
 
-void Generator::operator()(const typed::Return &) {
+void Generator::operator()(const typed::Return &result) {
+  if (result.value) {
+    // CALL can call a function too, and then nobody needs the result.
+    const Type &type = current->entry.result;
+    llvm::Value *place = builder.GetInsertBlock()->getParent()->getArg(1);
+    Value value = expression(*result.value);
+    BasicBlock *give = block("result"), *end = block("return");
+    builder.CreateCondBr(builder.CreateIsNull(place), end, give);
+    builder.SetInsertPoint(give);
+    store(type, place, builder.getInt64(type.length), value);
+    builder.CreateBr(end);
+    builder.SetInsertPoint(end);
+  }
   builder.CreateRetVoid();
   afterJump();
 }
@@ -213,27 +235,4 @@ void Generator::operator()(const typed::Stop &) {
   call("plang_stop", {})->setDoesNotReturn();
   builder.CreateUnreachable();
   afterJump();
-}
-
-void Generator::run(const typed::Program &program) {
-  auto *type = FunctionType::get(builder.getVoidTy(), false);
-  auto *procedure = Function::Create(type, GlobalValue::ExternalLinkage,
-                                     program.name, module);
-  builder.SetInsertPoint(
-      BasicBlock::Create(module.getContext(), "entry", procedure));
-  for (const typed::File &used : program.files)
-    files.push_back(file(used));
-  for (const auto &variable : program.variables) {
-    llvm::Value *place = builder.CreateAlloca(storageType(variable->type),
-                                              nullptr, variable->name);
-    variables[variable.get()] = place;
-    if (variable->type.varying)
-      builder.CreateStore(builder.getInt16(0), place);
-  }
-  body(program.body);
-  builder.CreateRetVoid();
-
-  // Tells the runtime which procedure to start.
-  new GlobalVariable(module, pointer, /*isConstant=*/true,
-                     GlobalValue::ExternalLinkage, procedure, "plang_main");
 }
