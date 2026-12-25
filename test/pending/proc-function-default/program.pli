@@ -1,0 +1,15 @@
+/* Without RETURNS, the first letter of the name gives the result's
+   type. */
+FUNDEF: PROCEDURE OPTIONS(MAIN);
+  DECLARE K FIXED BINARY;
+  K = 7;
+  PUT LIST(IHALF(K));
+  K = HALF(K) * 2;
+  PUT LIST(K);
+IHALF: PROCEDURE(M);
+    RETURN(M / 2);
+  END IHALF;
+HALF: PROCEDURE(M);
+    RETURN(M / 2);
+  END HALF;
+END FUNDEF;

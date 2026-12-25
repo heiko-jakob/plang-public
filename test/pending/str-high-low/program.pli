@@ -1,0 +1,9 @@
+/* HIGH and LOW give the last and the first character of the character
+   set. */
+HIGHLOW: PROCEDURE OPTIONS(MAIN);
+  DECLARE C CHARACTER(3);
+  C = HIGH(3);
+  PUT LIST(C > 'ZZZ', LENGTH(HIGH(4)));
+  C = LOW(3);
+  PUT LIST(C < '   ', C < 'AAA', LENGTH(LOW(2)));
+END HIGHLOW;

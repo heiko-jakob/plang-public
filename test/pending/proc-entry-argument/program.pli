@@ -1,0 +1,16 @@
+/* Procedures and built-in functions as arguments. */
+ENTARG: PROCEDURE OPTIONS(MAIN);
+  CALL TWICE(HELLO);
+  CALL TWICE(BYE);
+TWICE: PROCEDURE(P);
+    DECLARE P ENTRY;
+    CALL P;
+    CALL P;
+  END TWICE;
+HELLO: PROCEDURE;
+    PUT LIST('HELLO');
+  END HELLO;
+BYE: PROCEDURE;
+    PUT LIST('BYE');
+  END BYE;
+END ENTARG;

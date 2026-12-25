@@ -1,0 +1,14 @@
+/* RETURN ends a procedure early, also the main procedure. */
+RETURNS: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  DO I = 1 TO 3;
+    CALL SHOW;
+  END;
+  PUT SKIP LIST('BEFORE');
+  IF I > 3 THEN RETURN;
+  PUT LIST('NEVER');
+SHOW: PROCEDURE;
+    IF I = 2 THEN RETURN;
+    PUT LIST(I);
+  END SHOW;
+END RETURNS;

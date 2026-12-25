@@ -1,0 +1,15 @@
+/* Bounds and lengths from variables, and * for parameters. */
+ADJUST: PROCEDURE OPTIONS(MAIN);
+  DECLARE N FIXED BINARY;
+  DO N = 2 TO 4 BY 2;
+    BEGIN;
+      DECLARE A(N) FIXED BINARY, C CHARACTER(N) INIT('ABCDEFG');
+      A = N;
+      CALL SHOW(A, C);
+    END;
+  END;
+SHOW: PROCEDURE(X, S);
+    DECLARE X(*) FIXED BINARY, S CHARACTER(*);
+    PUT SKIP LIST(HBOUND(X, 1), SUM(X), LENGTH(S), S);
+  END SHOW;
+END ADJUST;

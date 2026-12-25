@@ -1,0 +1,9 @@
+/* Comparing strings. The shorter one is filled with blanks. */
+STRCOMP: PROCEDURE OPTIONS(MAIN);
+  DECLARE A CHARACTER(3) INIT('ABC'), B CHARACTER(5) INIT('ABC'),
+          V CHARACTER(5) VARYING INIT('ABD');
+  PUT LIST(A = B, A = V, A < V, A > V);
+  PUT SKIP LIST('A' < 'B', 'AB' > 'A', 'A ' = 'A', '' = ' ',
+                'B' ¬= 'A');
+  PUT SKIP LIST('101'B = '1010'B, '011'B < '1'B);
+END STRCOMP;

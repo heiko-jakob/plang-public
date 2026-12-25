@@ -1,0 +1,16 @@
+/* Internal procedures with and without parameters. */
+CALLS: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I, J) FIXED BINARY;
+  CALL NOPARM;
+  I = 3;
+  J = 4;
+  CALL TWO(I, J);
+  CALL TWO(J, I);
+NOPARM: PROCEDURE;
+    PUT LIST('NO PARAMETERS');
+  END NOPARM;
+TWO: PROCEDURE(A, B);
+    DECLARE (A, B) FIXED BINARY;
+    PUT SKIP LIST('TWO', A, B);
+  END TWO;
+END CALLS;

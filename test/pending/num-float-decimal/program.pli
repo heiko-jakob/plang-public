@@ -1,0 +1,16 @@
+/* FLOAT DECIMAL values, short and long, as PUT LIST writes them. */
+FLTDEC: PROCEDURE OPTIONS(MAIN);
+  DECLARE A FLOAT, B FLOAT DECIMAL(6), C FLOAT DECIMAL(16),
+          D FLOAT DECIMAL(3);
+  A = 1.5;
+  B = -0.25;
+  C = 1024;
+  D = 0;
+  PUT LIST(A, B, C, D);
+  A = 1E10;
+  B = 1.5E-10;
+  C = 4.0E+20;
+  D = 1234;
+  PUT SKIP LIST(A, B, C, D);
+  PUT SKIP LIST(5E0, 1.25E3, 12345678901234567E0);
+END FLTDEC;

@@ -1,0 +1,11 @@
+/* All comparison operators, for numbers. The result is BIT(1). */
+COMPARE: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I, J) FIXED BINARY;
+  DO I = 4 TO 6;
+    J = 5;
+    PUT SKIP LIST(I = J, I ¬= J, I < J, I > J, I <= J);
+    PUT SKIP LIST(I >= J, I ¬< J, I ¬> J);
+  END;
+  PUT SKIP LIST(1.50 = 1.5, -1 < 0, 2 > 1.99);
+  PUT SKIP LIST(1 < 2 < 3, 3 > 2 > 1);
+END COMPARE;

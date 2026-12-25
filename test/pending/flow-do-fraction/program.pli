@@ -1,0 +1,8 @@
+/* A loop variable with a fraction. */
+DOFRAC: PROCEDURE OPTIONS(MAIN);
+  DECLARE D FIXED DECIMAL(3,1);
+  DO D = 0.5 TO 2 BY 0.5;
+    PUT LIST(D);
+  END;
+  PUT LIST(D);
+END DOFRAC;

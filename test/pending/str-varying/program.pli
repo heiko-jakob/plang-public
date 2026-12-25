@@ -1,0 +1,15 @@
+/* CHARACTER VARYING keeps the length of the value. */
+VARY: PROCEDURE OPTIONS(MAIN);
+  DECLARE V CHARACTER(6) VARYING, C CHARACTER(6);
+  V = 'AB';
+  PUT LIST('*' || V || '*', LENGTH(V));
+  V = V || 'CD ';
+  PUT SKIP LIST('*' || V || '*', LENGTH(V));
+  V = V || 'EFGH';
+  PUT SKIP LIST('*' || V || '*', LENGTH(V));
+  V = '';
+  PUT SKIP LIST('*' || V || '*', LENGTH(V));
+  C = 'XY';
+  V = C;
+  PUT SKIP LIST('*' || V || '*', LENGTH(V));
+END VARY;

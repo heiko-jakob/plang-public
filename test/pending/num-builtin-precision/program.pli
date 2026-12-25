@@ -1,0 +1,8 @@
+/* Built-in functions that set base, scale and precision. */
+BLTPREC: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY INIT(10), D FIXED DECIMAL(5,2) INIT(3.75);
+  PUT LIST(ADD(D, 1.5, 7, 1), MULTIPLY(D, 2, 9, 3),
+           DIVIDE(10, 3, 7, 4));
+  PUT SKIP LIST(DECIMAL(I, 5, 1), BINARY(D, 31, 2), FIXED(D, 5, 1),
+                PRECISION(D, 8, 3), DIVIDE(I, 3, 15, 0));
+END BLTPREC;

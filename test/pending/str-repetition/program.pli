@@ -1,0 +1,6 @@
+/* A repetition factor in front of a string constant. */
+REPFACT: PROCEDURE OPTIONS(MAIN);
+  DECLARE C CHARACTER(10) INIT((3)'AB');
+  PUT LIST((5)'*', (2)'AB' || 'C', (4)'10'B);
+  PUT SKIP LIST(C || '*');
+END REPFACT;

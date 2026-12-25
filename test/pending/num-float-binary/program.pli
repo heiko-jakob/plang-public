@@ -1,0 +1,10 @@
+/* FLOAT BINARY values, short and long. PUT LIST writes them in
+   decimal. */
+FLTBIN: PROCEDURE OPTIONS(MAIN);
+  DECLARE A FLOAT BINARY, B FLOAT BINARY(21), C FLOAT BINARY(53);
+  A = 0.5;
+  B = 3;
+  C = -1000000;
+  PUT LIST(A, B, C);
+  PUT SKIP LIST(A + B, B * C, 1.1E3B);
+END FLTBIN;

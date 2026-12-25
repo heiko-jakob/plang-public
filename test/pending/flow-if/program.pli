@@ -1,0 +1,18 @@
+/* IF with and without ELSE, and with a group. */
+IFTEST: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  DO I = 1 TO 3;
+    PUT SKIP LIST(I);
+    IF I = 2 THEN PUT LIST('TWO');
+    IF I < 2 THEN PUT LIST('LESS');
+    ELSE PUT LIST('NOT LESS');
+    IF I > 2 THEN DO;
+      PUT LIST('GROUP');
+      PUT LIST('IN THEN');
+    END;
+    ELSE DO;
+      PUT LIST('GROUP');
+      PUT LIST('IN ELSE');
+    END;
+  END;
+END IFTEST;

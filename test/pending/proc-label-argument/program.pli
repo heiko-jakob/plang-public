@@ -1,0 +1,15 @@
+/* A label as argument, as a way to return to another place. */
+LABARG: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  DO I = 1 TO 3;
+    CALL CHECKS(I, BAD);
+    PUT SKIP LIST(I, 'GOOD');
+    GO TO NEXT;
+BAD: PUT SKIP LIST(I, 'BAD');
+NEXT:
+  END;
+CHECKS: PROCEDURE(N, ERR);
+    DECLARE N FIXED BINARY, ERR LABEL;
+    IF N = 2 THEN GO TO ERR;
+  END CHECKS;
+END LABARG;

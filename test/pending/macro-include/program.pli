@@ -1,0 +1,7 @@
+/* %INCLUDE inserts source text, also inside a procedure. */
+INCL: PROCEDURE OPTIONS(MAIN);
+%INCLUDE DECLS;
+  I = 5;
+  CALL SHOW;
+%INCLUDE SHOWP;
+END INCL;

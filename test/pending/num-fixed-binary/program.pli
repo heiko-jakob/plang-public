@@ -1,0 +1,18 @@
+/* FIXED BINARY variables: assignment, arithmetic, signs, precedence.
+   */
+FIXBIN: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I, J) FIXED BINARY(15), (K, L) FIXED BINARY(31);
+  I = 7;
+  J = -3;
+  PUT LIST(I, J, I + J, I - J, I * J);
+  K = 100000;
+  L = K * 2 + I;
+  PUT SKIP LIST(K, L, -L, +I, -J);
+  PUT SKIP LIST(2 + 3 * 4, (2 + 3) * 4, 20 - 5 - 3);
+  I = 32767;
+  J = -32768;
+  PUT SKIP LIST(I, J);
+  K = 2147483647;
+  L = -K;
+  PUT SKIP LIST(K, L);
+END FIXBIN;

@@ -1,0 +1,10 @@
+/* BEGIN blocks have their own variables. */
+BLOCKS: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I INIT(1), J INIT(2)) FIXED BINARY;
+  BEGIN;
+    DECLARE I CHARACTER(5) INIT('INNER');
+    PUT LIST(I, J);
+    J = 20;
+  END;
+  PUT LIST(I, J);
+END BLOCKS;

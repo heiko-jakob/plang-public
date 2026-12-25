@@ -1,0 +1,14 @@
+/* DO WHILE tests before each round, so it may not run at all. */
+DOWHILE: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  I = 1;
+  DO WHILE(I < 50);
+    PUT LIST(I);
+    I = I * 3;
+  END;
+  PUT SKIP LIST('AFTER', I);
+  DO WHILE(I < 50);
+    PUT SKIP LIST('NEVER');
+  END;
+  PUT LIST('END');
+END DOWHILE;

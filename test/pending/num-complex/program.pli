@@ -1,0 +1,13 @@
+/* COMPLEX variables and constants, with FIXED parts. */
+CPLX: PROCEDURE OPTIONS(MAIN);
+  DECLARE (Z, W) COMPLEX FIXED DECIMAL(5), R FIXED DECIMAL(5);
+  Z = 3 + 4I;
+  W = 1 - 2I;
+  PUT LIST(Z, W, Z + W, Z * W);
+  R = REAL(Z);
+  PUT SKIP LIST(R, IMAG(Z), CONJG(Z));
+  Z = COMPLEX(R, 7);
+  PUT SKIP LIST(Z);
+  IMAG(Z) = 9;
+  PUT LIST(Z);
+END CPLX;

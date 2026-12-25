@@ -1,0 +1,23 @@
+/* DO with TO and BY, and the value of the variable after the loop. */
+DOTO: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  DO I = 1 TO 4;
+    PUT LIST(I);
+  END;
+  PUT LIST(I);
+  PUT SKIP;
+  DO I = 10 TO 1 BY -4;
+    PUT LIST(I);
+  END;
+  PUT LIST(I);
+  PUT SKIP;
+  DO I = 1 BY 5 TO 12;
+    PUT LIST(I);
+  END;
+  PUT LIST(I);
+  PUT SKIP;
+  DO I = 5 TO 1;
+    PUT LIST('NEVER');
+  END;
+  PUT LIST(I);
+END DOTO;

@@ -1,0 +1,20 @@
+/* ELSE belongs to the nearest IF. An empty ELSE lets the next one
+   belong to the outer IF. */
+IFNEST: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I, J) FIXED BINARY;
+  DO I = 1 TO 2;
+    DO J = 1 TO 2;
+      PUT SKIP LIST(I, J);
+      IF I = 1 THEN
+        IF J = 1 THEN PUT LIST('BOTH ONE');
+        ELSE PUT LIST('ONLY I');
+      IF I = 1 THEN
+        IF J = 1 THEN PUT LIST('BOTH');
+        ELSE;
+      ELSE PUT LIST('I IS TWO');
+      IF I = J THEN PUT LIST('EQUAL');
+      ELSE IF I < J THEN PUT LIST('LESS');
+      ELSE PUT LIST('GREATER');
+    END;
+  END;
+END IFNEST;

@@ -1,0 +1,17 @@
+/* A procedure can change a variable that is its argument. An
+   expression, or a variable in parentheses, is passed as a copy. */
+BYREF: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY INIT(1), C CHARACTER(4) INIT('OLD');
+  CALL CHANGE(I, C);
+  PUT LIST(I, C);
+  CALL CHANGE((I), (C));
+  PUT LIST(I, C);
+  CALL CHANGE(I + 0, C);
+  PUT SKIP LIST(I, C);
+CHANGE: PROCEDURE(N, S);
+    DECLARE N FIXED BINARY, S CHARACTER(4);
+    N = N + 10;
+    IF S = 'OLD' THEN S = 'NEW';
+    ELSE S = 'MORE';
+  END CHANGE;
+END BYREF;
