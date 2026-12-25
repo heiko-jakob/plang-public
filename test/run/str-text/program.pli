@@ -33,7 +33,7 @@ TEXTS: PROCEDURE OPTIONS(MAIN);
   /* A loop over texts. */
   PUT SKIP;
   DO A = 'ONE', 'TWO', SUBSTR(A, 2) WHILE(A ¬= 'O');
-    PUT LIST(A);
+    PUT LIST(A || '.');
   END;
   PUT SKIP LIST(INDEX(A, 'O'), INDEX('', 'X'), (2)'''' || (3)'-');
 END TEXTS;
