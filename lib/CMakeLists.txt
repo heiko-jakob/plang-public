@@ -28,6 +28,6 @@ if(LLVM_LINK_LLVM_DYLIB)
   target_link_libraries(plang-lib PUBLIC LLVM)
 else()
   llvm_map_components_to_libnames(llvm_libraries
-    Core Support Target TargetParser AArch64 RISCV SystemZ X86)
+    Core Support Target TargetParser AArch64 PowerPC RISCV SystemZ X86)
   target_link_libraries(plang-lib PUBLIC ${llvm_libraries})
 endif()

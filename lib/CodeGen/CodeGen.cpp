@@ -27,6 +27,8 @@ plang::createTargetMachine(const Triple &triple) {
     processor = "z196";
   } else if (triple.getArch() == Triple::x86_64) {
     processor = "x86-64";
+  } else if (triple.isPPC64()) {
+    processor = "ppc64le"; // POWER8
   } else if (triple.isRISCV64()) {
     // RV64GC with its usual calling convention, as Linux distributions use it.
     // LLVM's own default has no floating-point registers.

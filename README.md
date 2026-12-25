@@ -1,6 +1,7 @@
 # Plang
 
-A PL/I compiler for Linux on x86_64, arm64, riscv64 and s390x, built on LLVM.
+A PL/I compiler for Linux on x86_64, arm64, ppc64le, riscv64 and s390x, built on
+LLVM.
 
 Plang starts with the language of IBM's PL/I (F) compiler. The core language
 works: numbers, texts, decisions, loops, procedures and `%INCLUDE`.
@@ -24,12 +25,13 @@ end fact;
 ## Building
 
 Plang needs Clang and LLVM 23, CMake and Ninja, and the GCC cross-compilers for
-arm64, riscv64 and s390x. On Debian 13, `scripts/install-tools.sh` installs them.
+arm64, ppc64le, riscv64 and s390x. On Debian 13, `scripts/install-tools.sh`
+installs them.
 
 ```
 scripts/build.sh          # the compiler and libplang, in build/
 lit -v test/compiler      # the compiler tests
-scripts/build-tests.sh    # the test programs, for all four targets
+scripts/build-tests.sh    # the test programs, for all five targets
 build/run-tests/run-tests.sh x86_64
 scripts/check-reference.sh   # expected results against those of PL/I (F)
 scripts/format.sh         # formats the C++ code, in the style of LLVM
@@ -45,8 +47,9 @@ build/bin/plang fact.pli -o fact
 ./fact
 ```
 
-`--target=aarch64-linux-gnu`, `--target=riscv64-linux-gnu` and
-`--target=s390x-linux-gnu` compile for another processor. `plang --help` lists all options.
+`--target=aarch64-linux-gnu`, `--target=powerpc64le-linux-gnu`,
+`--target=riscv64-linux-gnu` and `--target=s390x-linux-gnu` compile for
+another processor. ppc64le means POWER8 and later. `plang --help` lists all options.
 
 Plang creates the object file itself and calls `clang` to link it.
 `--linker=gcc` uses GCC instead, so Clang is not required. For another processor,
@@ -137,7 +140,7 @@ yet, with the results of the original compiler.
 | `runtime/` | libplang, the library every compiled program is linked with |
 | `cmake/` | How libplang is built, with a toolchain file for each target |
 | `test/compiler/` | Trees, LLVM IR and error messages |
-| `test/run/` | Programs that are run on all four targets |
+| `test/run/` | Programs that are run on all five targets |
 | `test/pending/` | Programs for later, not part of the automatic tests |
 | `test/rejected/` | Programs with a mistake, and the errors PL/I (F) finds |
 | `scripts/` | Everyday commands |

@@ -9,6 +9,12 @@ RISCV: Arch: riscv64
 RISCV: EF_RISCV_FLOAT_ABI_DOUBLE
 RISCV: EF_RISCV_RVC
 
+RUN: plang %s -c --target=ppc64le-linux-gnu -o %t.ppc64le.o
+RUN: llvm-readobj --file-headers %t.ppc64le.o | FileCheck %s --check-prefix=PPC
+PPC: Format: elf64-powerpcle
+RUN: not plang %s --target=ppc64-linux-gnu -o %t 2>&1 | FileCheck %s --check-prefix=BIGPPC
+BIGPPC: error: the target 'ppc64-unknown-linux-gnu' is not supported
+
 RUN: plang %s --target=arm64-linux-gnu -o %t.arm64
 RUN: llvm-readobj --file-headers %t.arm64 | FileCheck %s --check-prefix=PROGRAM
 PROGRAM: Arch: aarch64

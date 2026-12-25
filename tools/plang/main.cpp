@@ -23,12 +23,12 @@ static cl::opt<Output>
                     clEnumValN(Output::Syntax, "dump-ast", "The syntax tree"),
                     clEnumValN(Output::Typed, "dump-typed", "The typed tree")),
          cl::init(Output::Program), cl::cat(category));
-static cl::opt<std::string>
-    target("target", cl::value_desc("target"),
-           cl::desc("x86_64-linux-gnu, aarch64-linux-gnu, riscv64-linux-gnu or "
-                    "s390x-linux-gnu; "
-                    "the default is this machine"),
-           cl::cat(category));
+static cl::opt<std::string> target(
+    "target", cl::value_desc("target"),
+    cl::desc("x86_64-linux-gnu, aarch64-linux-gnu, powerpc64le-linux-gnu, "
+             "riscv64-linux-gnu or s390x-linux-gnu; the default is this "
+             "machine"),
+    cl::cat(category));
 static cl::list<std::string>
     includeFolders("I", cl::Prefix, cl::value_desc("folder"),
                    cl::desc("Where to look for the texts of %INCLUDE"),

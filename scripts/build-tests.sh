@@ -18,7 +18,7 @@ compile() {
   "$build/bin/plang" "$1/program.pli" -I "$1/include" --target=$2-linux-gnu --linker="$4" -o "$3"
 }
 
-for target in x86_64 aarch64 riscv64 s390x; do
+for target in x86_64 aarch64 powerpc64le riscv64 s390x; do
   mkdir "$out/$target"
   for test in test/run/*/; do
     compile "$test" $target "$out/$target/$(basename "$test")" clang
@@ -26,7 +26,7 @@ for target in x86_64 aarch64 riscv64 s390x; do
 done
 
 # The same programs, linked with GCC instead of Clang.
-for target in aarch64 riscv64 s390x; do
+for target in aarch64 powerpc64le riscv64 s390x; do
   mkdir "$out/$target-gcc"
   for test in test/run/*/; do
     compile "$test" $target "$out/$target-gcc/$(basename "$test")" $target-linux-gnu-gcc
