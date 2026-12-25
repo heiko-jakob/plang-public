@@ -28,7 +28,8 @@ static Expected<Triple> chooseTarget(StringRef name) {
   Triple given(name.empty() ? sys::getDefaultTargetTriple()
                             : Triple::normalize(name));
   bool known = given.getArch() == Triple::x86_64 ||
-               given.getArch() == Triple::aarch64 || given.isRISCV64() ||
+               given.getArch() == Triple::aarch64 ||
+               given.getArch() == Triple::riscv64 ||
                given.getArch() == Triple::ppc64le || given.isSystemZ();
   if (!known || !given.isOSLinux() ||
       (given.getEnvironment() != Triple::GNU &&
