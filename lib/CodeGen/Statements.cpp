@@ -12,7 +12,7 @@ CallInst *Generator::call(StringRef name, ArrayRef<llvm::Value *> arguments) {
   return builder.CreateCall(module.getOrInsertFunction(name, type), arguments);
 }
 
-BasicBlock *Generator::block(const char *name) {
+BasicBlock *Generator::block(const Twine &name) {
   return BasicBlock::Create(module.getContext(), name,
                             builder.GetInsertBlock()->getParent());
 }
@@ -45,7 +45,8 @@ llvm::Type *Generator::storageType(const Type &type) {
 
 // Creates a PlangFile, see runtime/runtime.h.
 GlobalVariable *Generator::file(const typed::File &file) {
-  Constant *name = builder.CreateGlobalString(file.ddname, "ddname", 0, &module);
+  Constant *name =
+      builder.CreateGlobalString(file.ddname, "ddname", 0, &module);
   Constant *closed = ConstantPointerNull::get(pointer);
   Constant *value = ConstantStruct::getAnon({name, closed});
   return new GlobalVariable(module, value->getType(), /*isConstant=*/false,
@@ -75,6 +76,110 @@ void Generator::operator()(const typed::PutList &put) {
   call("plang_put_list_char", {files[put.file], value.value, value.length});
 }
 
+void Generator::body(const typed::Body &statements) {
+  for (const typed::Statement &statement : statements)
+    std::visit(*this, statement.content);
+}
+
+BasicBlock *Generator::labelBlock(const typed::Label *label) {
+  BasicBlock *&result = labels[label];
+  if (!result)
+    result = block(label->name);
+  return result;
+}
+
+void Generator::operator()(const typed::Label *label) {
+  BasicBlock *place = labelBlock(label);
+  builder.CreateBr(place);
+  builder.SetInsertPoint(place);
+}
+
+void Generator::operator()(const typed::GoTo &jump) {
+  builder.CreateBr(labelBlock(jump.label));
+  afterJump();
+}
+
+void Generator::operator()(const typed::If &branch) {
+  BasicBlock *thenBlock = block("then"), *elseBlock = block("else"),
+             *end = block("endif");
+  builder.CreateCondBr(number(*branch.condition), thenBlock, elseBlock);
+  builder.SetInsertPoint(thenBlock);
+  body(branch.thenBody);
+  builder.CreateBr(end);
+  builder.SetInsertPoint(elseBlock);
+  body(branch.elseBody);
+  builder.CreateBr(end);
+  builder.SetInsertPoint(end);
+}
+
+// All specifications share one copy of the body. If there are several, a
+// variable tells which one goes on after it.
+void Generator::operator()(const typed::Loop &loop) {
+  size_t count = loop.specifications.size();
+  BasicBlock *bodyBlock = block("do"), *next = block("next");
+  std::vector<BasicBlock *> starts, nexts;
+  for (size_t i = 0; i < count; ++i)
+    starts.push_back(block("start"));
+  starts.push_back(block("enddo"));
+
+  llvm::Value *active = nullptr;
+  if (count > 1) {
+    BasicBlock &entry = builder.GetInsertBlock()->getParent()->getEntryBlock();
+    active = IRBuilder<>(&entry, entry.begin())
+                 .CreateAlloca(builder.getInt32Ty(), nullptr, "specification");
+  }
+  builder.CreateBr(starts[0]);
+  for (size_t i = 0; i < count; ++i) {
+    const typed::Loop::Specification &specification = loop.specifications[i];
+    builder.SetInsertPoint(starts[i]);
+    if (active)
+      builder.CreateStore(builder.getInt32(i), active);
+    body(specification.start);
+    BasicBlock *test = block("test");
+    builder.CreateBr(test);
+    builder.SetInsertPoint(test);
+    if (specification.condition)
+      builder.CreateCondBr(number(*specification.condition), bodyBlock,
+                           starts[i + 1]);
+    else
+      builder.CreateBr(bodyBlock);
+
+    if (!specification.repeats) {
+      nexts.push_back(starts[i + 1]);
+      continue;
+    }
+    nexts.push_back(block("step"));
+    builder.SetInsertPoint(nexts.back());
+    body(specification.next);
+    builder.CreateBr(test);
+  }
+
+  builder.SetInsertPoint(bodyBlock);
+  body(loop.body);
+  builder.CreateBr(next);
+  builder.SetInsertPoint(next);
+  if (active) {
+    SwitchInst *choice = builder.CreateSwitch(
+        builder.CreateLoad(builder.getInt32Ty(), active), nexts[0]);
+    for (size_t i = 1; i < count; ++i)
+      choice->addCase(builder.getInt32(i), nexts[i]);
+  } else {
+    builder.CreateBr(nexts[0]);
+  }
+  builder.SetInsertPoint(starts[count]);
+}
+
+void Generator::operator()(const typed::Return &) {
+  builder.CreateRetVoid();
+  afterJump();
+}
+
+void Generator::operator()(const typed::Stop &) {
+  call("plang_stop", {})->setDoesNotReturn();
+  builder.CreateUnreachable();
+  afterJump();
+}
+
 void Generator::run(const typed::Program &program) {
   auto *type = FunctionType::get(builder.getVoidTy(), false);
   auto *procedure = Function::Create(type, GlobalValue::ExternalLinkage,
@@ -86,8 +191,7 @@ void Generator::run(const typed::Program &program) {
   for (const auto &variable : program.variables)
     variables[variable.get()] = builder.CreateAlloca(
         storageType(variable->type), nullptr, variable->name);
-  for (const typed::Statement &statement : program.body)
-    std::visit(*this, statement);
+  body(program.body);
   builder.CreateRetVoid();
 
   // Tells the runtime which procedure to start.

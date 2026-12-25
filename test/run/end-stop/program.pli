@@ -1,0 +1,8 @@
+/* STOP in the middle of a loop ends the program and finishes the line. */
+FINISH: PROCEDURE OPTIONS(MAIN);
+  DO I = 1 TO 5;
+    PUT LIST(I);
+    IF I = 3 THEN STOP;
+  END;
+  PUT LIST('NOT REACHED');
+END FINISH;

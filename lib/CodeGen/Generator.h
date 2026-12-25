@@ -1,5 +1,5 @@
-// The work behind generate(): Statements.cpp has the program and its statements,
-// Expressions.cpp the calculations.
+// The work behind generate(): Statements.cpp has the program and its
+// statements, Expressions.cpp the calculations.
 #pragma once
 
 #include "Basic/Source.h"
@@ -20,13 +20,19 @@ public:
 
   void operator()(const typed::Assign &assign);
   void operator()(const typed::Display &display);
+  void operator()(const typed::GoTo &jump);
+  void operator()(const typed::If &branch);
+  void operator()(const typed::Label *label);
+  void operator()(const typed::Loop &loop);
   void operator()(const typed::PutSkip &put);
   void operator()(const typed::PutList &put);
+  void operator()(const typed::Return &);
+  void operator()(const typed::Stop &);
 
 private:
   // A calculated value. Fixed values are 64-bit integers without their point,
-  // Float values are float or double, and Character values are a pointer and a
-  // 64-bit length.
+  // Float values are float or double, Bit(1) values have the type i1, and
+  // Character values are a pointer and a 64-bit length.
   struct Value {
     llvm::Value *value;
     llvm::Value *length = nullptr;
@@ -40,6 +46,7 @@ private:
   Value toCharacter(llvm::Value *value, const Type &from, const Type &to);
   llvm::Value *fixedOperation(const typed::Expression &source);
   llvm::Value *floatOperation(const typed::Expression &source);
+  llvm::Value *comparison(const typed::Expression &source);
   llvm::Value *absolute(llvm::Value *value);
   llvm::Value *rescale(llvm::Value *value, const Type &from, const Type &to,
                        unsigned width);
@@ -56,7 +63,12 @@ private:
   llvm::GlobalVariable *file(const typed::File &file);
   llvm::CallInst *call(llvm::StringRef name,
                        llvm::ArrayRef<llvm::Value *> arguments);
-  llvm::BasicBlock *block(const char *name);
+  llvm::BasicBlock *block(const llvm::Twine &name);
+  llvm::BasicBlock *labelBlock(const typed::Label *label);
+  // Continues in a new block after a jump. What follows cannot be reached,
+  // unless it has a label.
+  void afterJump() { builder.SetInsertPoint(block("after")); }
+  void body(const typed::Body &statements);
 
   llvm::Module &module;
   const Source &source;
@@ -64,6 +76,7 @@ private:
   llvm::PointerType *pointer;
   std::vector<llvm::GlobalVariable *> files; // like Program::files
   llvm::DenseMap<const typed::Variable *, llvm::Value *> variables;
+  llvm::DenseMap<const typed::Label *, llvm::BasicBlock *> labels;
 };
 
 } // namespace plang

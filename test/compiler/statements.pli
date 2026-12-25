@@ -1,0 +1,78 @@
+/*
+How statements are nested. The names show that no word is reserved.
+RUN: plang %s -dump-ast | FileCheck %s --strict-whitespace --match-full-lines
+
+CHECK:procedure NEST <{{.*}}>
+CHECK-NEXT:  if <{{.*}}>
+CHECK-NEXT:    condition (IF = THEN) <{{.*}}>
+CHECK-NEXT:    assign <{{.*}}>
+CHECK-NEXT:      target THEN <{{.*}}>
+CHECK-NEXT:      value ELSE <{{.*}}>
+CHECK-NEXT:  else
+CHECK-NEXT:    assign <{{.*}}>
+CHECK-NEXT:      target ELSE <{{.*}}>
+CHECK-NEXT:      value IF <{{.*}}>
+CHECK-NEXT:  if <{{.*}}>
+CHECK-NEXT:    condition A <{{.*}}>
+CHECK-NEXT:    if <{{.*}}>
+CHECK-NEXT:      condition B <{{.*}}>
+CHECK-NEXT:      assign <{{.*}}>
+CHECK-NEXT:        target X <{{.*}}>
+CHECK-NEXT:        value 1 <{{.*}}>
+CHECK-NEXT:    else
+CHECK-NEXT:      assign <{{.*}}>
+CHECK-NEXT:        target X <{{.*}}>
+CHECK-NEXT:        value 2 <{{.*}}>
+CHECK-NEXT:  if <{{.*}}>
+CHECK-NEXT:    condition A <{{.*}}>
+CHECK-NEXT:    if <{{.*}}>
+CHECK-NEXT:      condition B <{{.*}}>
+CHECK-NEXT:      assign <{{.*}}>
+CHECK-NEXT:        target X <{{.*}}>
+CHECK-NEXT:        value 3 <{{.*}}>
+CHECK-NEXT:    else
+CHECK-NEXT:      empty <{{.*}}>
+CHECK-NEXT:  else
+CHECK-NEXT:    assign <{{.*}}>
+CHECK-NEXT:      target X <{{.*}}>
+CHECK-NEXT:      value 4 <{{.*}}>
+CHECK-NEXT:  do <{{.*}}>
+CHECK-NEXT:    while (A < B) <{{.*}}>
+CHECK-NEXT:  do <{{.*}}>
+CHECK-NEXT:    variable I <{{.*}}>
+CHECK-NEXT:    from 1 <{{.*}}>
+CHECK-NEXT:    from 2 <{{.*}}>
+CHECK-NEXT:    to 9 <{{.*}}>
+CHECK-NEXT:    by 3 <{{.*}}>
+CHECK-NEXT:    while A <{{.*}}>
+CHECK-NEXT:    from 4 <{{.*}}>
+CHECK-NEXT:    to 6 <{{.*}}>
+CHECK-NEXT:    by 5 <{{.*}}>
+CHECK-NEXT:    assign <{{.*}}>
+CHECK-NEXT:      target X <{{.*}}>
+CHECK-NEXT:      value I <{{.*}}>
+CHECK-NEXT:  do <{{.*}}>
+CHECK-NEXT:    variable WHILE <{{.*}}>
+CHECK-NEXT:    from 1 <{{.*}}>
+CHECK-NEXT:  label ONE <{{.*}}>
+CHECK-NEXT:  label TWO <{{.*}}>
+CHECK-NEXT:  do <{{.*}}>
+CHECK-NEXT:    do <{{.*}}>
+CHECK-NEXT:      do <{{.*}}>
+CHECK-NEXT:        go to ONE <{{.*}}>
+CHECK-NEXT:        go to TWO <{{.*}}>
+CHECK-NEXT:  return <{{.*}}>
+CHECK-NEXT:  stop <{{.*}}>
+CHECK-NEXT:  label LAST <{{.*}}>
+CHECK-NEXT:  empty <{{.*}}>
+*/
+nest: proc options(main);
+  if if = then then then = else; else else = if;
+  if a then if b then x = 1; else x = 2;
+  if a then if b then x = 3; else; else x = 4;
+  do while(a < b); end;
+  do i = 1, 2 to 9 by 3 while(a), 4 by 5 to 6; x = i; end;
+  do while = 1; end;
+  one: two: do; do; do; go to one; goto two; end two;
+  return; stop;
+last: end nest;

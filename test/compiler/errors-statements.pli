@@ -1,0 +1,77 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+main: proc options(main);
+  dcl f file print;
+  goto nowhere;
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: there is no label NOWHERE
+*/
+  goto a;
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: there is no label A
+*/
+  goto f;
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: there is no label F
+*/
+  goto inside;
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: GO TO cannot lead into the loop around INSIDE
+*/
+  do i = 1 to 3;
+    goto inside;
+inside:
+    do while(i = 1);
+      goto inside;
+deep:
+    end;
+    goto deep;
+/*
+CHECK-DAG: :[[#@LINE-2]]:10: error: GO TO cannot lead into the loop around DEEP
+*/
+  end;
+  do;
+free:
+  end;
+  goto free;
+j:
+inside:
+/*
+CHECK-DAG: :[[#@LINE-2]]:1: error: INSIDE is declared twice
+*/
+  j = inside;
+/*
+CHECK-DAG: :[[#@LINE-2]]:7: error: INSIDE is a label, not a variable
+CHECK-DAG: :[[#@LINE-3]]:3: error: J is a label, not a variable
+*/
+  put file(free) skip;
+/*
+CHECK-DAG: :[[#@LINE-2]]:12: error: FREE is not a file
+*/
+  if 'x' then stop;
+/*
+CHECK-DAG: :[[#@LINE-2]]:6: error: text cannot be converted to a number yet
+*/
+  if 1 & 2 then stop;
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: bit strings are not supported yet, so & and | need two comparisons
+*/
+  if 'x' = 'y' then stop;
+/*
+CHECK-DAG: :[[#@LINE-2]]:10: error: comparing texts is not supported yet
+*/
+  if ^1 then stop;
+/*
+CHECK-DAG: :[[#@LINE-2]]:6: error: bit strings are not supported yet, so ^ needs a comparison
+*/
+  i = '101'b;
+/*
+CHECK-DAG: :[[#@LINE-2]]:7: error: only the bit constants '0'B and '1'B are supported so far
+*/
+  do i = 'x' to 3 by ^1; end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:22: error: bit strings are not supported yet, so ^ needs a comparison
+CHECK-DAG: :[[#@LINE-3]]:10: error: text cannot be converted to a number yet
+*/
+end main;

@@ -1,0 +1,46 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+main: proc options(main);
+  else stop;
+/*
+CHECK-DAG: :[[#@LINE-2]]:3: error: this ELSE does not follow an IF statement
+*/
+  if i = 1 stop;
+/*
+CHECK-DAG: :[[#@LINE-2]]:12: error: expected THEN after the condition
+*/
+  do;
+    if i = 1 then
+  end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:3: error: a statement is missing before this END
+*/
+  do until(i > 3); end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:18: error: expected '=' after the variable of the loop
+*/
+  do 1 to 3; end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:6: error: expected a name
+*/
+  do i = 1 to 3 to 4; end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:17: error: TO is given twice
+*/
+  do i = 1 by; end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:14: error: expected a value
+*/
+  go two;
+/*
+CHECK-DAG: :[[#@LINE-2]]:6: error: expected TO after GO
+*/
+a: do; end b;
+/*
+CHECK-DAG: :[[#@LINE-2]]:12: error: there is no open group or procedure with the label B
+*/
+  do;
+    do;
+  end;
+end main;

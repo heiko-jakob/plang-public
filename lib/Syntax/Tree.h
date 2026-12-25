@@ -18,6 +18,7 @@ struct Name {
 struct Expression {
   enum Kind {
     String,    // text is the value
+    Bits,      // a bit constant such as '1'B, text is the value
     Number,    // text is the constant as written
     Reference, // text is the name, operands are the arguments
     Prefix,    // text is the operator: + - ^
@@ -31,20 +32,17 @@ struct Expression {
 
 // target, target, ... = value;
 struct Assign {
-  Loc loc;
   std::vector<Expression> targets;
   Expression value;
 };
 
 // DISPLAY(message);
 struct Display {
-  Loc loc;
   Expression message;
 };
 
 // PUT FILE(file) SKIP(lines) LIST(items); where each part is optional.
 struct Put {
-  Loc loc;
   std::optional<Name> file;
   bool skip = false;
   std::optional<Expression> lines; // SKIP alone means SKIP(1)
@@ -61,16 +59,52 @@ struct Declare {
     Name name;
     std::vector<Attribute> attributes; // in the order written
   };
-  Loc loc;
   std::vector<Item> items; // names in parentheses are listed one by one
 };
 
-using Statement = std::variant<Assign, Declare, Display, Put>;
+struct Statement;
+using Body = std::vector<Statement>;
+
+// IF condition THEN statement ELSE statement
+struct If {
+  Expression condition;
+  Body thenBody, elseBody; // at most one statement each
+};
+
+// DO; ... END; in all its forms.
+struct Group {
+  // from TO to BY by WHILE(condition)
+  struct Specification {
+    Expression from;
+    std::optional<Expression> to, by, condition;
+  };
+  std::optional<Expression> condition; // DO WHILE(condition);
+  std::optional<Expression> variable;  // DO variable = specification, ...;
+  std::vector<Specification> specifications;
+  Body body;
+};
+
+// GO TO label;
+struct GoTo {
+  Name label;
+};
+
+struct Return {};
+struct Stop {};
+struct Empty {}; // a semicolon alone
+
+struct Statement {
+  Loc loc;
+  std::vector<Name> labels;
+  std::variant<Empty, Assign, Declare, Display, GoTo, Group, If, Put, Return,
+               Stop>
+      content;
+};
 
 // name: PROCEDURE OPTIONS(MAIN); ... END;
 struct Procedure {
   Name name;
-  std::vector<Statement> body;
+  Body body;
 };
 
 void dump(const Procedure &procedure, const Source &source,

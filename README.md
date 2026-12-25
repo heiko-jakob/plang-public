@@ -53,7 +53,11 @@ One main procedure with these statements:
 | `name, name, ... = value;` | Assigns a number to one or more variables |
 | `DECLARE name attributes;` | Variables and print files, see below. `DCL` is the short form |
 | `DISPLAY(value);` | At most 126 characters, and nothing for an empty text, as in PL/I (F) |
+| `IF condition THEN ... ELSE ...` | A condition is a comparison or a number, which is true from 1 or -1 on |
+| `DO; ... END;` | Every form of PL/I (F): `WHILE`, `TO`, `BY`, and several specifications, such as `DO I = 1, 5 TO 9 BY 2;` |
+| `GO TO label;` | To any place in the procedure, except into a loop. `END label;` closes all groups inside that one too |
 | `PUT FILE(name) SKIP(n) LIST(value, ...);` | Writes to a file, or to SYSPRINT without `FILE`. `SKIP` or `LIST` can be left out |
+| `RETURN;`, `STOP;` | Both end the program with exit code 0 |
 
 | Attributes | Notes |
 |---|---|
@@ -65,6 +69,9 @@ One main procedure with these statements:
 - **Calculations:** `+ - * / **`, `ABS`, `MAX`, `MIN`, `MOD` and `SIGN`. The type
   and precision of each result follow the PL/I (F) manual. `plang -dump-typed`
   shows them.
+- **Comparisons:** `= ^= < <= > >= ^< ^>`, combined with `&`, `|` and `^`. The sign
+  for "not" can also be `¬` or `~`. The result is a bit, `'1'B` or `'0'B`. Longer
+  bit strings and bit variables are not supported yet.
 - **Constants** such as `2.5` are `FIXED DECIMAL`, as always in PL/I. Variables of
   that type are not supported yet.
 - **Names without `DECLARE`** are `FIXED BINARY(15)` if they start with I to N, and
