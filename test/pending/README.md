@@ -30,6 +30,10 @@ the results were made, and how a program moves to `test/run`.
 - `on-conversion`: setting `ONCHAR` also changes the variable that was converted.
 - `proc-recursive`: `DOWN` needs its `ENTRY` declaration. Without it, `N - 1` is
   passed with another precision than the parameter has, and the program crashes.
+  The compiler gives no warning, and the procedure reads the bytes of the argument
+  as if they had the type of the parameter.
+- `proc-star-length`: a parameter `CHARACTER(*)` gets the maximum length of a
+  varying text, not its current length. The text is filled with blanks.
 - `mem-list`: uses `FIXED BINARY(31)`, because `PUT LIST` of a `FIXED BINARY(15)`
   crashes if the value is at the very end of the allocated storage. `ext-controlled`
   avoids it in the same way.
