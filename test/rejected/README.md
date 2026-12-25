@@ -19,8 +19,8 @@ does, add the program to `test/compiler`.
 | `io-`, `on-` | Input and output, conditions |
 | `later-` | Statements that only later compilers know |
 
-`scripts/record-reference.sh` records these programs like the others. It fails for
-a program that PL/I (F) accepts.
+These programs are recorded like the others. Recording fails for a program that
+PL/I (F) accepts.
 
 ## Mistakes that PL/I (F) does not reject
 

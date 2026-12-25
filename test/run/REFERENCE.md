@@ -58,17 +58,13 @@ In two points PL/I (F) does not do what the manual says, and Plang follows PL/I 
 
 | | |
 |---|---|
-| System | MVS 3.8j, TK5 Update 6, in the image `reference-mvs-s370` of `another repository` |
+| System | MVS 3.8j, TK5 Update 6, run by Hercules |
 | Compiler | OS/360 PL/I COMPILER (F), version 5.5, with the procedure `PL1LFCLG` |
 | Options | EBCDIC, CHAR60, NOMACRO, SOURCE2, NOMACDCK, COMP, SOURCE, NOATR, NOXREF, NOEXTREF, NOLIST, LOAD, NODECK, FLAGW, NOSTMT, SIZE=0792192, LINECNT=050, OPT=01, SORMGIN=(002,072), NOEXTDIC, NONEST, OPLIST, SYNCHKT |
 | Print files | RECFM=VA, LRECL=125, BLKSIZE=129, chosen by PL/I (F) |
 
-To record again, on a machine with access to the cluster:
-
-```
-scripts/record-reference.sh            # all tests
-scripts/record-reference.sh put hello  # some tests
-```
+The scripts that record the results are not part of this repository, because they
+belong to a private installation of MVS.
 
 Besides `program.pli`, a test can hold `sysin`, the input for `GET`, and
 `include/NAME.pli`, the texts for `%INCLUDE`. `external/NAME.pli` are more external
@@ -79,8 +75,6 @@ Files have to be declared with `FILE STREAM` or `FILE RECORD`, in this order, so
 the script finds them. The keys of `INDEXED` and `REGIONAL(3)` files have 5
 characters. These files, and those with `REGIONAL(1)`, are not printed, so the program
 has to read them itself.
-
-The jobs and listings stay in `build/reference`. Do not commit them.
 
 The programs are changed on the way to MVS, because PL/I (F) reads 80-column cards
 and knows no lower case letters. Outside constants and comments everything becomes
