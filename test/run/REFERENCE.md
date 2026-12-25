@@ -19,12 +19,10 @@ difference is missing in the table, or if the table names one that is gone.
 |---|---|---|
 | `file-dd` | `all` | Not run on MVS: it tests paths on Linux. |
 | `file-cannot-open` | `all` | Not run on MVS: it tests paths on Linux. |
-| `demo-calculator` | `all` | Not run on MVS yet. |
 | `end-fixedoverflow` | `all` | Not run on MVS: only the message matters, and PL/I (F) has its own, see `end-zerodivide`. |
 | `end-stop` | `all` | Not run on MVS: see `flow-stop`. |
 | `flow-stop` | `exit` | `STOP` gives the return code 1000, which does not fit into an exit code on Linux. Plang gives 0. |
 | `str-out-of-range` | `all` | Not run on MVS: the result is not defined there. |
-| `proc-nesting` | `all` | Not run on MVS yet: PL/I (F) needs `ENTRY` declarations there, and does not allow its `GO TO` into a loop. |
 | `end-zerodivide` | `sysprint` | PL/I (F) writes the message to SYSPRINT, with a place in the machine code. Plang writes it to CONSOLE, with the line of the source file. |
 | `end-zerodivide` | `console` | As above. |
 | `end-zerodivide` | `exit` | The return code 2000 does not fit into an exit code on Linux, where an error gives 1. |
@@ -47,6 +45,14 @@ In two points PL/I (F) does not do what the manual says, and Plang follows PL/I 
 - `DISPLAY` shows up to 126 characters. The manual says 72 (page 364).
 - `DISPLAY('')` shows nothing and the program goes on. The manual lists the ON-code
   1005 for it (page 311), so it should raise ERROR.
+
+## Where Plang accepts more than PL/I (F)
+
+- An argument with another type than the parameter, without an `ENTRY` declaration:
+  PL/I (F) gives no warning and reads the wrong bytes. Plang converts a copy.
+- The name of a function as an argument of a built-in function, as in
+  `INDEX(DIGITS, NEXT)`: PL/I (F) takes it for the procedure itself and rejects it
+  with IEM0807I. Plang calls the function.
 
 ## How the results were made
 
