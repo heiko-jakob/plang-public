@@ -8,6 +8,7 @@
 #include "llvm/ADT/STLFunctionalExtras.h"
 #include <map>
 #include <optional>
+#include <set>
 
 namespace plang {
 
@@ -91,6 +92,7 @@ private:
   void enter(Scope &scope, const syntax::Body &statements);
   void setUp(Scope &scope);
   void checkEntries();
+  void checkEntryArguments();
   Scope &addScope(const void *source, typed::Procedure *procedure,
                   typed::Block *block);
   Meaning *lookUp(const std::string &name);
@@ -165,6 +167,17 @@ private:
   Diagnostics &diagnostics;
   std::map<const void *, std::unique_ptr<Scope>> scopes; // of a syntax node
   Scope *scope = nullptr;
+  // The procedures, and the parameters that stand for one, that are given to a
+  // parameter.
+  struct EntryArgument {
+    const typed::Variable *parameter;
+    const typed::Procedure *procedure; // or
+    const typed::Variable *variable;
+    Loc loc;
+  };
+  std::vector<EntryArgument> entryArguments;
+  // The Entry parameters that are used as functions.
+  std::set<const typed::Variable *> usedResults;
   std::map<const syntax::Begin *, std::unique_ptr<typed::Block>> blocks;
   typed::Body *current = nullptr;           // where new statements go
   Loc loc;                                  // of the current statement

@@ -1,0 +1,8 @@
+/* Issue 20: a product with more than 64 bits is too long as well. */
+ENDWIDE: PROCEDURE OPTIONS(MAIN);
+  DECLARE N FIXED BINARY(31);
+  N = 32768;
+  PUT LIST('BEFORE');
+  PUT LIST(N * 562949953421312);
+  PUT LIST('NEVER');
+END ENDWIDE;

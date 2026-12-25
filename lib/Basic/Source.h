@@ -2,6 +2,7 @@
 // them.
 #pragma once
 
+#include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/StringRef.h"
 #include <cstdint>
 #include <memory>
@@ -42,6 +43,8 @@ public:
 
   const File &add(std::string name, std::string text);
   const File &main() const { return *files[0]; }
+  // The main file and all included ones.
+  llvm::ArrayRef<std::unique_ptr<File>> all() const { return files; }
   const File &file(Loc loc) const;
   LineColumn position(Loc loc) const;  // in its file
   llvm::StringRef line(Loc loc) const; // the whole line, without its end

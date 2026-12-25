@@ -20,6 +20,7 @@ difference is missing in the table, or if the table names one that is gone.
 | `file-dd` | `all` | Not run on MVS: it tests paths on Linux. |
 | `file-cannot-open` | `all` | Not run on MVS: it tests paths on Linux. |
 | `end-fixedoverflow` | `all` | Not run on MVS: only the message matters, and PL/I (F) has its own, see `end-zerodivide`. |
+| `end-fixedoverflow-wide` | `all` | Not run on MVS: as above. |
 | `end-stop` | `all` | Not run on MVS: see `flow-stop`. |
 | `flow-stop` | `exit` | `STOP` gives the return code 1000, which does not fit into an exit code on Linux. Plang gives 0. |
 | `str-out-of-range` | `all` | Not run on MVS: the result is not defined there. |

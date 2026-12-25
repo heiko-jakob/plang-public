@@ -1,0 +1,18 @@
+/*
+Issue 19: CALL can call a function, also one with a longer result than the
+parameter has by default. Nothing may be written then.
+
+RUN: plang %s -emit-llvm -o - | FileCheck %s
+CHECK-LABEL: define internal void @MAIN.P(
+CHECK: call void %{{.*}}(ptr %{{.*}}, ptr null)
+*/
+main: proc options(main);
+  call p(long);
+p: proc(f);
+    dcl f entry;
+    call f;
+  end p;
+long: proc returns(char(4000));
+    return('x');
+  end long;
+end main;

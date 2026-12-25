@@ -70,8 +70,9 @@ private:
   // Copies a text into a temporary one of the given length.
   Value pad(Value text, int length);
 
-  // Calls a procedure and returns the place of its result.
-  llvm::Value *call(const typed::Expression &source);
+  // Calls a procedure and returns the place of its result, or null if the
+  // result is not needed.
+  llvm::Value *call(const typed::Expression &source, bool needsResult = true);
   // The address and the length of an argument.
   Value argument(const typed::Expression &source);
   llvm::Value *entryValue(const typed::Expression &source);

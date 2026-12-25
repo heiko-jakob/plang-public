@@ -19,6 +19,13 @@ INPUT: error: cannot read '{{.*}}.missing': No such file or directory
 RUN: cp %s %t.copy
 RUN: not plang %t.copy -o %t.copy 2>&1 | FileCheck %s --check-prefix=REPLACE
 REPLACE: error: the output would replace the source file
+
+Issue 21: an included file is protected like the main one.
+RUN: rm -rf %t.dir && mkdir %t.dir
+RUN: echo "a: proc options(main); %%include part; end a;" > %t.dir/a.pli
+RUN: echo "put list(1);" > %t.dir/part.inc
+RUN: not plang %t.dir/a.pli -o %t.dir/part.inc 2>&1 | FileCheck %s --check-prefix=INCLUDED
+INCLUDED: error: the output would replace the source file '{{.*}}part.inc'
 */
 hello: proc options(main);
 end hello;

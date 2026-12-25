@@ -307,7 +307,8 @@ Generator::Value Generator::argument(const typed::Expression &source) {
   return {place, value.length};
 }
 
-llvm::Value *Generator::call(const typed::Expression &source) {
+llvm::Value *Generator::call(const typed::Expression &source,
+                             bool needsResult) {
   const Type &result = source.type;
   llvm::Value *function, *itsFrame;
   if (source.procedure) {
@@ -320,9 +321,12 @@ llvm::Value *Generator::call(const typed::Expression &source) {
         pointer,
         builder.CreateStructGEP(storageType(source.variable->type), entry, 1));
   }
-  llvm::Value *place = atEntry(storageType(result), "result");
-  if (result.varying) // in case the function ends without a value
-    builder.CreateStore(builder.getInt16(0), place);
+  llvm::Value *place = ConstantPointerNull::get(pointer);
+  if (needsResult) {
+    place = atEntry(storageType(result), "result");
+    if (result.varying) // in case the function ends without a value
+      builder.CreateStore(builder.getInt16(0), place);
+  }
 
   SmallVector<llvm::Value *> arguments = {itsFrame, place};
   SmallVector<llvm::Type *> types = {pointer, pointer};

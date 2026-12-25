@@ -1,0 +1,63 @@
+/*
+Issue 19: a procedure that is given as an argument has to agree with the
+parameter. Its result could overwrite other memory before.
+
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+main: proc options(main);
+  call declared(long);
+/*
+CHECK-DAG: :[[#@LINE-2]]:17: error: the parameter F needs a procedure that returns char(4), but LONG returns char(4000)
+*/
+  call used(long);
+/*
+CHECK-DAG: :[[#@LINE-2]]:13: error: the parameter F needs a procedure that returns float dec(6), but LONG returns char(4000)
+*/
+  call passed(long);
+/*
+CHECK-DAG: :[[#@LINE-2]]:15: error: the parameter F needs a procedure that returns float dec(6), but LONG returns char(4000)
+*/
+  call called(long);
+  call typed(long);
+  call typed(more);
+/*
+CHECK-DAG: :[[#@LINE-2]]:14: error: MORE needs 3 arguments, but the parameter F gives only 2
+*/
+  call typed(other);
+/*
+CHECK-DAG: :[[#@LINE-2]]:14: error: the parameter F gives fixed bin(15) as argument 1, but OTHER needs fixed bin(31)
+*/
+  call typed(right);
+declared: proc(f);
+    dcl f entry returns(char(4));
+    put list(f);
+  end declared;
+used: proc(f);
+    dcl f entry;
+    put list(f);
+  end used;
+passed: proc(f);
+    dcl f entry;
+    call used(f);
+  end passed;
+called: proc(f);
+    dcl f entry;
+    call f;
+  end called;
+typed: proc(f);
+    dcl f entry(fixed bin, char(3));
+    call f(1, 'a');
+  end typed;
+long: proc returns(char(4000));
+    return('x');
+  end long;
+other: proc(n, c);
+    dcl n fixed bin(31), c char(3);
+  end other;
+more: proc(n, c, m);
+    dcl (n, m) fixed bin, c char(3);
+  end more;
+right: proc(n, c);
+    dcl n fixed bin, c char(*);
+  end right;
+end main;

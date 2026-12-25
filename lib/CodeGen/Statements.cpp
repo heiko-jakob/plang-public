@@ -102,7 +102,7 @@ void Generator::store(const Type &type, llvm::Value *place, llvm::Value *length,
 }
 
 void Generator::operator()(const typed::CallStatement &statement) {
-  call(*statement.call);
+  call(*statement.call, /*needsResult=*/false);
 }
 
 void Generator::operator()(const typed::Display &display) {
