@@ -8,6 +8,8 @@ Programs that Plang cannot compile yet are in `test/pending`. They have a `refer
 but no `expected`, and the automatic tests leave them out. When Plang learns what a
 program needs, move its folder to `test/run` and add `expected`.
 
+Programs that PL/I (F) must not accept are in `test/rejected`, see the README there.
+
 `scripts/check-reference.sh` compares the two. It needs no MVS, and fails if a
 difference is missing in the table, or if the table names one that is gone.
 

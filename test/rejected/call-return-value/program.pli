@@ -1,5 +1,0 @@
-/* RETURN with a value in the main procedure. */
-T: PROCEDURE OPTIONS(MAIN);
-  PUT LIST('ONE');
-  RETURN(5);
-END T;

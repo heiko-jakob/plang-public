@@ -85,6 +85,7 @@ yet, with the results of the original compiler.
 | `test/compiler/` | Trees, LLVM IR and error messages |
 | `test/run/` | Programs that are run on all three targets |
 | `test/pending/` | Programs for later, not part of the automatic tests |
+| `test/rejected/` | Programs with a mistake, and the errors PL/I (F) finds |
 | `scripts/` | Everyday commands |
 
 ## Where output goes
