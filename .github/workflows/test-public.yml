@@ -38,18 +38,19 @@ jobs:
           path: build/run-tests
           retention-days: 1
 
-  # The arm64 and s390x programs run in QEMU, with the libraries of their target.
+  # The s390x programs run in QEMU, with the libraries of their target, because
+  # GitHub has no runner for that processor.
   test:
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {name: x86_64, programs: x86_64}
-          - {name: arm64, programs: aarch64 aarch64-gcc, emulator: qemu-aarch64}
-          - {name: s390x, programs: s390x s390x-gcc, emulator: qemu-s390x}
+          - {name: x86_64, runner: ubuntu-24.04, programs: x86_64}
+          - {name: arm64, runner: ubuntu-24.04-arm, programs: aarch64 aarch64-gcc}
+          - {name: s390x, runner: ubuntu-24.04, programs: s390x s390x-gcc, emulator: qemu-s390x}
     name: test (${{ matrix.name }})
     container: debian:trixie-slim
     steps:
