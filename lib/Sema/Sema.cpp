@@ -153,12 +153,10 @@ void Analyzer::declareProcedure(const syntax::Procedure &source) {
 
   Scope &inner = addScope(&source, result, result->block.get());
   Scope *outer = std::exchange(scope, &inner);
-  auto outerLoops = std::exchange(loops, {});
   for (const syntax::Name &parameter : source.parameters)
     inner.parameters.push_back(parameter.text);
   declareNames(source.body);
   declareParameters(source);
-  loops = std::move(outerLoops);
   scope = outer;
 }
 
@@ -182,9 +180,7 @@ void Analyzer::declareParameters(const syntax::Procedure &source) {
 }
 
 void Analyzer::operator()(const syntax::Procedure &source) {
-  auto outerLoops = std::exchange(loops, {});
   enter(*scopes[&source], source.body);
-  loops = std::move(outerLoops);
 }
 
 void Analyzer::operator()(const syntax::Begin &source) {
@@ -669,7 +665,6 @@ void Analyzer::operator()(const syntax::GoTo &jump) {
   }
   typed::Label *label = found->label;
   if (label->owner != procedure()) {
-    // Whether the label is in a loop that runs is only known at run time.
     label->fromProcedure = true;
     label->block->isTarget = true;
   } else if (label->block != scope->block) {
@@ -677,9 +672,8 @@ void Analyzer::operator()(const syntax::GoTo &jump) {
     label->block->isTarget = true;
   }
   const auto &inside = found->loops;
-  if (label->owner == procedure() &&
-      (inside.size() > loops.size() ||
-       !std::equal(inside.begin(), inside.end(), loops.begin())))
+  if (inside.size() > loops.size() ||
+      !std::equal(inside.begin(), inside.end(), loops.begin()))
     error(jump.label.loc, "GO TO cannot lead into the loop around " + name);
   add(typed::GoTo{label});
 }
