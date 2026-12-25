@@ -1,4 +1,4 @@
-// Splits the source text into tokens.
+// Splits the text of a file into tokens.
 #pragma once
 
 #include "Basic/Diagnostics.h"
@@ -30,6 +30,6 @@ struct Token {
 };
 
 // Returns all tokens. The last one is always End.
-std::vector<Token> tokenize(const Source &source, Diagnostics &diagnostics);
+std::vector<Token> tokenize(const Source::File &file, Diagnostics &diagnostics);
 
 } // namespace plang

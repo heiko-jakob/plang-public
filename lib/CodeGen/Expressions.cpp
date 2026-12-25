@@ -19,7 +19,7 @@ void Generator::raiseIf(llvm::Value *condition, const char *name, Loc loc) {
   builder.CreateCondBr(condition, raise, next);
   builder.SetInsertPoint(raise);
   LineColumn position = source.position(loc);
-  std::string where = sys::path::filename(source.name()).str() + ":" +
+  std::string where = sys::path::filename(source.file(loc).name()).str() + ":" +
                       std::to_string(position.line);
   call("plang_raise", {builder.CreateGlobalString(name, "condition"),
                        builder.CreateGlobalString(where, "where")})

@@ -161,12 +161,19 @@ void Generator::operator()(const typed::Allocate &allocate) {
   builder.CreateStore(place, slot(variable));
 }
 
+// The first call in a procedure creates the landing block, which can lead to
+// blocks that come later.
+llvm::Value *Generator::stackSlot(const typed::Block *block) {
+  llvm::Value *&slot = stacks[block];
+  if (!slot)
+    slot = atEntry(pointer, "stack");
+  return slot;
+}
+
 void Generator::block(const typed::Block &source) {
   body(source.setup);
-  if (source.isTarget) {
-    stacks[&source] = atEntry(pointer, "stack");
-    builder.CreateStore(builder.CreateStackSave(), stacks[&source]);
-  }
+  if (source.isTarget)
+    builder.CreateStore(builder.CreateStackSave(), stackSlot(&source));
   body(source.body);
 }
 
@@ -197,7 +204,7 @@ void Generator::jumpTo(const typed::Label *label) {
   }
   if (label->fromBlock || label->fromProcedure)
     builder.CreateStackRestore(
-        builder.CreateLoad(pointer, stacks[label->block]));
+        builder.CreateLoad(pointer, stackSlot(label->block)));
   builder.CreateBr(labelBlock(label));
 }
 

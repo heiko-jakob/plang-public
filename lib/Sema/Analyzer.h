@@ -41,7 +41,8 @@ private:
     typed::Variable *variable = nullptr;
     typed::Procedure *procedure = nullptr;
     typed::Label *label = nullptr;
-    // The loops around a label. GO TO cannot lead into a loop from outside.
+    // The loops around a label. GO TO cannot lead into a loop from outside,
+    // and an inner procedure is only inside the loops that contain its text.
     std::vector<const syntax::Group *> loops;
   };
 

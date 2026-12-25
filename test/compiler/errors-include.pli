@@ -1,0 +1,31 @@
+/*
+RUN: not plang %s -I%S/include 2>&1 | FileCheck %s --implicit-check-not=error:
+
+CHECK-DAG: include/loop2.inc:1:10: error: the file {{.*}}include/loop1.inc includes itself
+CHECK-DAG: include/comment.inc:1:1: error: this comment is not closed with */
+*/
+main: proc options(main);
+  %include missing;
+/*
+CHECK-DAG: :[[#@LINE-2]]:12: error: cannot find MISSING.inc or MISSING.pli; -I adds a folder
+*/
+  %include nolib(decls);
+/*
+CHECK-DAG: :[[#@LINE-2]]:12: error: the variable DD_NOLIB has to name the folder of the library NOLIB
+*/
+  %include sys(9);
+/*
+CHECK-DAG: :[[#@LINE-2]]:16: error: expected a name in parentheses, as in LIBRARY(NAME)
+*/
+  %include 'decls';
+/*
+CHECK-DAG: :[[#@LINE-2]]:12: error: expected the name of a text to include
+*/
+  %include decls
+/*
+CHECK-DAG: :[[#@LINE-2]]:17: error: expected ';' at the end of the %INCLUDE statement
+*/
+  display('x');
+  %include loop1;
+  %include comment;
+end main;

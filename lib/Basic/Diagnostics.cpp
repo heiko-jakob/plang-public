@@ -14,8 +14,8 @@ void Diagnostics::warning(Loc loc, const llvm::Twine &message) {
 void Diagnostics::report(Loc loc, const char *kind,
                          const llvm::Twine &message) {
   LineColumn at = source.position(loc);
-  llvm::StringRef line = source.line(at.line);
-  out << source.name() << ':' << at.line << ':' << at.column << ": " << kind
+  llvm::StringRef line = source.line(loc);
+  out << source.file(loc).name() << ':' << at.line << ':' << at.column << ": " << kind
       << ": " << message << '\n'
       << line << '\n';
   // Repeat tabs, so that the marker stands below the right character.

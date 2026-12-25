@@ -1,0 +1,2 @@
+  display('lower case');
+%include inner;

@@ -55,6 +55,21 @@ CHECK-DAG: :[[#@LINE-2]]:3: error: F is a procedure, not a variable
 /*
 CHECK-DAG: :[[#@LINE-2]]:7: error: F needs 1 argument
 */
+  do i = 1 to 3;
+    call inside;
+again: s = 'a';
+inside: proc;
+      go to again;
+    end inside;
+  end;
+  begin;
+outside: proc;
+      go to again;
+/*
+CHECK-DAG: :[[#@LINE-2]]:13: error: GO TO cannot lead into the loop around AGAIN
+*/
+    end outside;
+  end;
   go to f;
 /*
 CHECK-DAG: :[[#@LINE-2]]:9: error: there is no label F
