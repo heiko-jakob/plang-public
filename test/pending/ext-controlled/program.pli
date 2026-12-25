@@ -1,0 +1,12 @@
+/* A CONTROLLED EXTERNAL variable, allocated in one procedure and used
+   in the other. */
+EXTCTL: PROCEDURE OPTIONS(MAIN);
+  DECLARE STACK FIXED BINARY CONTROLLED EXTERNAL, I FIXED BINARY;
+  DO I = 1 TO 3;
+    CALL PUSHES;
+  END;
+  DO I = 1 TO 3;
+    PUT LIST(STACK);
+    FREE STACK;
+  END;
+END EXTCTL;

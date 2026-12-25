@@ -1,0 +1,13 @@
+/* A task with a name and a priority, and WAIT for one of two events.
+   */
+TASKPRI: PROCEDURE OPTIONS(MAIN, TASK);
+  DECLARE T TASK, (E1, E2) EVENT, A(2) FIXED BINARY INIT(0, 0);
+  CALL WORKER(1) TASK(T) EVENT(E1) PRIORITY(-1);
+  CALL WORKER(2) EVENT(E2);
+  WAIT(E1, E2);
+  PUT LIST(A);
+WORKER: PROCEDURE(N);
+    DECLARE N FIXED DECIMAL(1);
+    A(N) = N * 10;
+  END WORKER;
+END TASKPRI;
