@@ -11,7 +11,9 @@ Type Type::fixed(bool binary, int precision, int scale) {
 Type Type::floating(bool binary, int precision) {
   return {Float, binary, precision, 0, 0};
 }
-Type Type::character(int length) { return {Character, false, 0, 0, length}; }
+Type Type::character(int length, bool varying) {
+  return {Character, false, 0, 0, std::min(length, maxLength), varying};
+}
 Type Type::bit(int length) { return {Bit, false, 0, 0, length}; }
 
 std::string Type::text() const {
@@ -24,9 +26,12 @@ std::string Type::text() const {
     return std::string("float ") + (binary ? "bin(" : "dec(") +
            std::to_string(precision) + ")";
   case Character:
-    return "char(" + std::to_string(length) + ")";
+    return "char(" + (adjustable ? "*" : std::to_string(length)) + ")" +
+           (varying ? " var" : "");
   case Bit:
     return "bit(" + std::to_string(length) + ")";
+  case Entry:
+    return "entry";
   }
   return "";
 }
@@ -88,9 +93,9 @@ Type plang::sumType(const Type &left, const Type &right) {
   if (left.kind == Type::Float)
     return longerFloat(left, right);
   int scale = std::max(left.scale, right.scale);
-  return limited(left,
-                 1 + std::max(integerDigits(left), integerDigits(right)) + scale,
-                 scale);
+  return limited(
+      left, 1 + std::max(integerDigits(left), integerDigits(right)) + scale,
+      scale);
 }
 
 Type plang::productType(const Type &left, const Type &right) {
@@ -119,12 +124,13 @@ Type plang::highestType(const Type &left, const Type &right) {
   if (left.kind == Type::Float)
     return longerFloat(left, right);
   int scale = std::max(left.scale, right.scale);
-  return limited(left,
-                 std::max(integerDigits(left), integerDigits(right)) + scale,
-                 scale);
+  return limited(
+      left, std::max(integerDigits(left), integerDigits(right)) + scale, scale);
 }
 
 Type plang::characterType(const Type &type) {
+  if (type.kind == Type::Character)
+    return type;
   if (type.kind == Type::Fixed) {
     Type decimal = converted(type, Type::Fixed, false);
     int length = decimal.precision + 3;

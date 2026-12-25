@@ -1,0 +1,65 @@
+/*
+Which variable a name belongs to, and how arguments are passed.
+RUN: plang %s -dump-typed | FileCheck %s --strict-whitespace --match-full-lines
+
+CHECK:program MAIN
+CHECK-NEXT:  assign S = fixed bin(15) 1
+CHECK-NEXT:  variable N fixed bin(15)
+CHECK-NEXT:  variable K fixed bin(15)
+CHECK-NEXT:  variable LONG fixed bin(31)
+CHECK-NEXT:  variable C char(3)
+CHECK-NEXT:  variable V char(9) var
+CHECK-NEXT:  variable C char(*)
+CHECK-NEXT:  variable (length) fixed bin(31)
+CHECK-NEXT:  variable K char(1)
+CHECK-NEXT:  variable NEW fixed bin(15)
+CHECK-NEXT:  assign N = fixed bin(15) 4
+CHECK-NEXT:  call float dec(6) P (reference fixed bin(15) N, reference char(3) C, entry Q)
+CHECK-NEXT:  call float dec(6) P (copy fixed bin(15) (N), copy char(*) (convert char(9) (V)), entry Q)
+CHECK-NEXT:  call float dec(6) P (copy fixed bin(15) (convert fixed bin(15) (LONG)), copy char(*) (convert char(10) (concatenate char(10) var (V, char(1) 'x'))), entry Q)
+CHECK-NEXT:  call float dec(6) P (copy fixed bin(15) (fixed bin(15) 5), copy char(*) (convert char(9) (convert fixed dec(6) (N))), entry Q)
+CHECK-NEXT:  assign C = concatenate char(13) (call char(4) Q (), convert char(9) (convert fixed dec(6) (NEW)))
+CHECK-NEXT:  begin
+CHECK-NEXT:    assign (length) = min fixed bin(31) (max fixed bin(31) (convert fixed bin(31) (multiply fixed bin(21) (N, fixed bin(5) 2)), fixed bin(31) 0), fixed bin(31) 32767)
+CHECK-NEXT:    allocate C
+CHECK-NEXT:    assign C = char(1) 'x'
+CHECK-NEXT:    call float dec(6) P (reference fixed bin(15) N, reference char(1) K, entry Q)
+CHECK-NEXT:    go to END
+CHECK-NEXT:  label END
+CHECK-NEXT:procedure P in MAIN returns float dec(6)
+CHECK-NEXT:  parameter N fixed bin(15)
+CHECK-NEXT:  parameter C char(*)
+CHECK-NEXT:  parameter E entry
+CHECK-NEXT:  variable (length) fixed bin(31)
+CHECK-NEXT:  variable S fixed bin(15) static
+CHECK-NEXT:  assign NEW = N
+CHECK-NEXT:  assign V = substring char(*) var (C, fixed bin(31) 2)
+CHECK-NEXT:  call float dec(6) E (copy fixed bin(15) (convert fixed bin(15) (add fixed bin(16) (N, S))))
+CHECK-NEXT:  go to END
+CHECK-NEXT:procedure Q in MAIN returns char(4)
+CHECK-NEXT:  return convert char(4) (fixed dec(1) 1)
+*/
+main: proc options(main);
+  dcl (n init(4), k) fixed bin, long fixed bin(31), c char(3), v char(9) var;
+  call p(n, c, q);
+  call p((n), v, q);
+  call p(long, v || 'x', q);
+  call p(5, n, q);
+  c = q || new;
+  begin;
+    dcl c char(n * 2) init('x'), k char(1);
+    call p(n, k, q);
+    go to end;
+  end;
+end:;
+p: proc(n, c, e);
+    dcl c char(*), e entry(fixed bin), s fixed bin static init(1);
+    new = n;
+    v = substr(c, 2);
+    call e(n + s);
+    go to end;
+  end p;
+q: proc returns(char(4));
+    return(1);
+  end q;
+end main;

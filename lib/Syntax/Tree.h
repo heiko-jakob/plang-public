@@ -23,11 +23,13 @@ struct Expression {
     Reference, // text is the name, operands are the arguments
     Prefix,    // text is the operator: + - ^
     Infix,     // text is the operator
+    Asterisk,  // the length in CHARACTER(*)
   };
   Kind kind;
   Loc loc; // for an infix operation, the place of its operator
   std::string text;
   std::vector<Expression> operands;
+  bool inParentheses = false; // an argument (A) is passed as a copy of A
 };
 
 // target, target, ... = value;
@@ -54,6 +56,10 @@ struct Declare {
   struct Attribute {
     Name name; // the full keyword, so CHARACTER for CHAR
     std::vector<Expression> arguments;
+    // Of ENTRY the attributes of each parameter, of RETURNS those of the
+    // result.
+    std::vector<std::vector<Attribute>> types;
+    bool hasTypes = false; // ENTRY alone says nothing about the parameters
   };
   struct Item {
     Name name;
@@ -89,22 +95,36 @@ struct GoTo {
   Name label;
 };
 
-struct Return {};
+// CALL procedure(arguments);
+struct Call {
+  Expression procedure; // a reference
+};
+
+struct Return {
+  std::optional<Expression> value;
+};
 struct Stop {};
 struct Empty {}; // a semicolon alone
+
+// BEGIN; ... END;
+struct Begin {
+  Body body;
+};
+
+// name: PROCEDURE(parameters) RETURNS(attributes); ... END;
+struct Procedure {
+  Name name;
+  std::vector<Name> parameters;
+  std::optional<Declare::Attribute> returns;
+  Body body;
+};
 
 struct Statement {
   Loc loc;
   std::vector<Name> labels;
-  std::variant<Empty, Assign, Declare, Display, GoTo, Group, If, Put, Return,
-               Stop>
+  std::variant<Empty, Assign, Begin, Call, Declare, Display, GoTo, Group, If,
+               Procedure, Put, Return, Stop>
       content;
-};
-
-// name: PROCEDURE OPTIONS(MAIN); ... END;
-struct Procedure {
-  Name name;
-  Body body;
 };
 
 void dump(const Procedure &procedure, const Source &source,

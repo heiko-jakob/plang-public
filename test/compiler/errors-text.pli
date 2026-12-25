@@ -1,0 +1,79 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+main: proc options(main);
+  dcl a character;
+/*
+CHECK-DAG: :[[#@LINE-2]]:9: error: CHARACTER needs a length, as in CHARACTER(10)
+*/
+  dcl b char(0);
+/*
+CHECK-DAG: :[[#@LINE-2]]:14: error: the length has to be from 1 to 32767
+*/
+  dcl c char(32768);
+/*
+CHECK-DAG: :[[#@LINE-2]]:14: error: the length has to be from 1 to 32767
+*/
+  dcl e char(5) fixed;
+/*
+CHECK-DAG: :[[#@LINE-2]]:17: error: the attributes CHARACTER and FIXED contradict each other
+*/
+  dcl f varying;
+/*
+CHECK-DAG: :[[#@LINE-2]]:9: error: VARYING needs CHARACTER
+*/
+  dcl (g, h) char(5);
+  dcl i fixed bin;
+  i = g;
+/*
+CHECK-DAG: :[[#@LINE-2]]:7: error: text cannot be converted to a number yet
+*/
+  g = g + 1;
+/*
+CHECK-DAG: :[[#@LINE-2]]:7: error: text cannot be converted to a number yet
+*/
+  if g = 1 then stop;
+/*
+CHECK-DAG: :[[#@LINE-2]]:6: error: text cannot be converted to a number yet
+*/
+  i = length(i);
+/*
+CHECK-DAG: :[[#@LINE-2]]:14: error: bit strings are not supported yet, so LENGTH needs a text
+*/
+  i = length(g, h);
+/*
+CHECK-DAG: :[[#@LINE-2]]:7: error: LENGTH needs one argument
+*/
+  i = index(1b, 1b);
+/*
+CHECK-DAG: :[[#@LINE-2]]:13: error: bit strings are not supported yet, so INDEX needs a text
+*/
+  g = substr(g);
+/*
+CHECK-DAG: :[[#@LINE-2]]:7: error: SUBSTR needs two or three arguments
+*/
+  g = substr(g, h);
+/*
+CHECK-DAG: :[[#@LINE-2]]:17: error: text cannot be converted to a number yet
+*/
+  substr(g) = h;
+/*
+CHECK-DAG: :[[#@LINE-2]]:3: error: SUBSTR needs two or three arguments
+*/
+  substr('abc', 1) = h;
+/*
+CHECK-DAG: :[[#@LINE-2]]:10: error: SUBSTR needs a variable here, because it is changed
+*/
+  substr(i, 1) = h;
+/*
+CHECK-DAG: :[[#@LINE-2]]:10: error: I is not a CHARACTER variable
+*/
+  g = '1'b || '1'b;
+/*
+CHECK-DAG: :[[#@LINE-2]]:12: error: bit strings longer than one bit are not supported yet
+*/
+  do substr(g, 1) = 'a'; end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:6: error: SUBSTR as the variable of a loop is not supported yet
+*/
+end main;

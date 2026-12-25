@@ -34,11 +34,38 @@ public:
     for (const Declare::Item &item : declare.items) {
       begin("  ") << item.name.text << at(item.name.loc);
       for (const Declare::Attribute &attribute : item.attributes) {
-        out << ' ' << attribute.name.text;
-        arguments(attribute.arguments);
+        out << ' ';
+        this->attribute(attribute);
       }
       out << '\n';
     }
+  }
+
+  void operator()(const Begin &block) {
+    title("begin");
+    body(block.body);
+  }
+
+  void operator()(const Call &call) {
+    title("call");
+    part("procedure", call.procedure);
+  }
+
+  void operator()(const Procedure &procedure) {
+    begin("procedure ") << procedure.name.text;
+    const char *separator = "(";
+    for (const Name &parameter : procedure.parameters) {
+      out << separator << parameter.text;
+      separator = ", ";
+    }
+    if (!procedure.parameters.empty())
+      out << ')';
+    if (procedure.returns) {
+      out << ' ';
+      attribute(*procedure.returns);
+    }
+    out << at(procedure.name.loc) << '\n';
+    body(procedure.body);
   }
 
   void operator()(const Display &display) {
@@ -92,7 +119,11 @@ public:
       part("item", item);
   }
 
-  void operator()(const Return &) { title("return"); }
+  void operator()(const Return &result) {
+    title("return");
+    if (result.value)
+      part("value", *result.value);
+  }
   void operator()(const Stop &) { title("stop"); }
 
   std::string at(Loc loc) const {
@@ -112,6 +143,25 @@ private:
     begin("  ") << what << ' ';
     expression(value);
     out << at(value.loc) << '\n';
+  }
+
+  void attribute(const Declare::Attribute &attribute) {
+    out << attribute.name.text;
+    arguments(attribute.arguments);
+    if (!attribute.hasTypes)
+      return;
+    out << '(';
+    const char *separator = "";
+    for (const auto &type : attribute.types) {
+      out << separator;
+      for (const Declare::Attribute &part : type) {
+        this->attribute(part);
+        if (&part != &type.back())
+          out << ' ';
+      }
+      separator = ", ";
+    }
+    out << ')';
   }
 
   // Every operation is in parentheses, to show which one comes first.
@@ -142,6 +192,9 @@ private:
       expression(value.operands[1]);
       out << ')';
       break;
+    case Expression::Asterisk:
+      out << '*';
+      break;
     }
   }
 
@@ -167,7 +220,5 @@ private:
 void syntax::dump(const Procedure &procedure, const Source &source,
                   llvm::raw_ostream &out) {
   Dumper dumper(source, out);
-  out << "procedure " << procedure.name.text << dumper.at(procedure.name.loc)
-      << '\n';
-  dumper.body(procedure.body);
+  dumper(procedure);
 }

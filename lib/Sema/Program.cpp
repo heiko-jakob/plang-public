@@ -54,6 +54,22 @@ static const char *operationName(Expression::Operation operation) {
     return "or";
   case Expression::Not:
     return "not";
+  case Expression::Concatenate:
+    return "concatenate";
+  case Expression::Substring:
+    return "substring";
+  case Expression::Length:
+    return "length";
+  case Expression::Index:
+    return "index";
+  case Expression::Call:
+    return "call";
+  case Expression::Reference:
+    return "reference";
+  case Expression::Copy:
+    return "copy";
+  case Expression::EntryValue:
+    return "entry";
   }
   return "";
 }
@@ -75,9 +91,32 @@ struct Dumper {
     return out.indent(2 * depth) << text;
   }
 
+  void operator()(const Allocate &allocate) {
+    begin("allocate ") << allocate.variable->name << '\n';
+  }
+
+  void operator()(const Begin &block) {
+    begin("begin\n");
+    body(block.block->setup);
+    body(block.block->body);
+  }
+
+  void operator()(const CallStatement &statement) {
+    begin("");
+    line(*statement.call);
+  }
+
   void operator()(const Assign &assign) {
     begin("assign ") << assign.target->name << " = ";
     line(*assign.value);
+    if (assign.start) {
+      begin("  start ");
+      line(*assign.start);
+    }
+    if (assign.length) {
+      begin("  length ");
+      line(*assign.length);
+    }
   }
 
   void operator()(const Display &display) {
@@ -133,7 +172,14 @@ struct Dumper {
     line(*put.value);
   }
 
-  void operator()(const Return &) { begin("return\n"); }
+  void operator()(const Return &result) {
+    if (!result.value) {
+      begin("return\n");
+      return;
+    }
+    begin("return ");
+    line(*result.value);
+  }
   void operator()(const Stop &) { begin("stop\n"); }
 
   void line(const Expression &value) {
@@ -160,8 +206,20 @@ struct Dumper {
         fixed(value);
       return;
     }
-    out << operationName(value.operation) << ' ' << value.type.text();
-    const char *separator = " (";
+    out << operationName(value.operation) << ' ';
+    if (value.operation != Expression::EntryValue)
+      out << value.type.text() << ' ';
+    if (value.variable)
+      out << value.variable->name;
+    if (value.procedure)
+      out << value.procedure->name;
+    if (value.operation == Expression::Reference ||
+        value.operation == Expression::EntryValue)
+      return;
+    const char *separator = "";
+    if (value.variable || value.procedure)
+      out << ' ';
+    out << '(';
     for (const ExpressionPtr &operand : value.operands) {
       out << separator;
       expression(*operand);
@@ -183,8 +241,21 @@ void typed::dump(const Program &program, llvm::raw_ostream &out) {
   out << "program " << program.name << '\n';
   for (const File &file : program.files)
     out << "  file " << file.name << " print dd " << file.ddname << '\n';
-  for (const auto &variable : program.variables)
-    out << "  variable " << variable->name << ' ' << variable->type.text()
-        << '\n';
-  Dumper{program, out}.body(program.body);
+  Dumper dumper{program, out};
+  dumper.body(program.setup);
+  for (const auto &procedure : program.procedures) {
+    if (procedure->outer) {
+      out << "procedure " << procedure->name << " in " << procedure->outer->name
+          << " returns " << procedure->entry.result.text() << '\n';
+      for (const Variable *parameter : procedure->parameters)
+        out << "  parameter " << parameter->name << ' '
+            << parameter->type.text() << '\n';
+    }
+    for (const auto &variable : procedure->variables)
+      if (variable->storage != Variable::Parameter)
+        out << "  variable " << variable->name << ' ' << variable->type.text()
+            << (variable->storage == Variable::Static ? " static" : "") << '\n';
+    dumper.body(procedure->block->setup);
+    dumper.body(procedure->block->body);
+  }
 }

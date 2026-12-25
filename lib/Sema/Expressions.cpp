@@ -97,6 +97,8 @@ typed::ExpressionPtr Analyzer::expression(const syntax::Expression &source) {
     result->integer = source.text == "1";
     return result;
   }
+  case syntax::Expression::Asterisk:
+    return error(source.loc, "'*' is not possible here");
   case syntax::Expression::Number:
     return number(source);
   case syntax::Expression::Reference:
@@ -159,38 +161,127 @@ typed::ExpressionPtr Analyzer::number(const syntax::Expression &source) {
 }
 
 typed::ExpressionPtr Analyzer::reference(const syntax::Expression &source) {
+  const Meaning *found = lookUp(source.text);
+  if (found && (found->procedure ||
+                (found->variable && found->variable->type.kind == Type::Entry)))
+    return call(source, *found);
   if (source.operands.empty()) {
     const typed::Variable *variable = findVariable(source.text, source.loc);
     return variable ? load(variable, source.loc) : nullptr;
   }
-  if (names.count(source.text))
+  if (found)
     return error(source.loc,
                  source.text + " is neither an array nor a function");
   return builtin(source);
 }
 
+typed::ExpressionPtr Analyzer::call(const syntax::Expression &source,
+                                    const Meaning &callee) {
+  const typed::Entry &entry =
+      callee.procedure ? callee.procedure->entry : callee.variable->entry;
+  bool known = callee.procedure || entry.hasParameters;
+  size_t given = source.operands.size(), needed = entry.parameters.size();
+  if (known && given < needed)
+    return error(source.loc, source.text + " needs " + llvm::Twine(needed) +
+                                 (needed == 1 ? " argument" : " arguments"));
+  if (known && given > needed) // legal in PL/I (F)
+    diagnostics.warning(source.operands[needed].loc,
+                        source.text + " has only " + llvm::Twine(needed) +
+                            (needed == 1 ? " parameter" : " parameters") +
+                            ", so this argument is ignored");
+
+  ExpressionPtr result = make(Operation::Call, entry.result, source.loc);
+  result->procedure = callee.procedure;
+  if (callee.variable)
+    result->variable = use(callee.variable);
+  bool valid = true;
+  for (size_t i = 0; i < given; ++i) {
+    ExpressionPtr value =
+        argument(source.operands[i],
+                 known && i < needed ? entry.parameters[i] : std::nullopt);
+    valid &= value != nullptr;
+    if (!known || i < needed)
+      result->operands.push_back(std::move(value));
+  }
+  return valid ? std::move(result) : nullptr;
+}
+
+// The procedure itself, if it is given as an argument without parentheses.
+typed::ExpressionPtr Analyzer::entryArgument(const syntax::Expression &source) {
+  if (source.kind != syntax::Expression::Reference ||
+      !source.operands.empty() || source.inParentheses)
+    return nullptr;
+  const Meaning *found = lookUp(source.text);
+  if (!found)
+    return nullptr;
+  ExpressionPtr result =
+      make(Operation::EntryValue, Type{.kind = Type::Entry}, source.loc);
+  result->procedure = found->procedure;
+  if (found->variable && found->variable->type.kind == Type::Entry)
+    result->variable = use(found->variable);
+  return result->procedure || result->variable ? std::move(result) : nullptr;
+}
+
+// An argument is passed by reference if it is a variable of the right type.
+// Otherwise the parameter gets a converted copy. Without a type, the argument
+// is passed as it is.
+typed::ExpressionPtr Analyzer::argument(const syntax::Expression &source,
+                                        const std::optional<Type> &type) {
+  if (!type || type->kind == Type::Entry) {
+    if (ExpressionPtr result = entryArgument(source))
+      return result;
+    if (type)
+      return error(source.loc, "expected the name of a procedure here");
+  }
+
+  ExpressionPtr value = expression(source);
+  if (!value)
+    return nullptr;
+  const Type &from = value->type;
+  Type to = type.value_or(from);
+  bool isVariable =
+      value->operation == Operation::Load && !source.inParentheses;
+  bool anyText = to.adjustable && from.kind == Type::Character &&
+                 to.varying == from.varying;
+  if (isVariable && (from == to || anyText)) {
+    value->operation = Operation::Reference;
+    return value;
+  }
+  // The manual, chapter 12: CHARACTER(*) gets the highest length of a varying
+  // text, not the current one. PL/I (F) does the same for expressions.
+  if (to.adjustable && !to.varying && from.varying && !from.adjustable) {
+    Type longest = Type::character(from.length);
+    value = make(Operation::Convert, longest, source.loc, std::move(value));
+  }
+  value = toType(std::move(value), to);
+  if (!value)
+    return nullptr;
+  return make(Operation::Copy, to, source.loc, std::move(value));
+}
+
 // Built-in functions of PL/I (F) that Plang does not know yet.
 static bool isLaterBuiltin(StringRef name) {
   static const llvm::StringSet<> names = {
-      "ADD",      "ADDR",   "ALLOCATION", "ALL",     "ANY",       "ATAN",
-      "ATAND",    "ATANH",  "BINARY",     "BIN",     "BIT",       "BOOL",
-      "CEIL",     "CHAR",   "COMPLETION", "COMPLEX", "CPLX",      "CONJG",
-      "COS",      "COSD",   "COSH",       "COUNT",   "DATAFIELD", "DATE",
-      "DECIMAL",  "DEC",    "DIM",        "DIVIDE",  "EMPTY",     "ERF",
-      "ERFC",     "EXP",    "FIXED",      "FLOAT",   "FLOOR",     "HBOUND",
-      "HIGH",     "IMAG",   "INDEX",      "LBOUND",  "LENGTH",    "LINENO",
-      "LOG",      "LOG10",  "LOG2",       "LOW",     "MULTIPLY",  "NULL",
-      "NULLO",    "OFFSET", "ONCHAR",     "ONCODE",  "ONCOUNT",   "ONFILE",
-      "ONKEY",    "ONLOC",  "ONSOURCE",   "POINTER", "POLY",      "PRECISION",
-      "PRIORITY", "PROD",   "REAL",       "REPEAT",  "ROUND",     "SIN",
-      "SIND",     "SINH",   "SQRT",       "STATUS",  "STRING",    "SUBSTR",
-      "SUM",      "TAN",    "TAND",       "TANH",    "TIME",      "TRANSLATE",
-      "TRUNC",    "UNSPEC", "VERIFY"};
+      "ADD",      "ADDR",    "ALLOCATION", "ALL",       "ANY",       "ATAN",
+      "ATAND",    "ATANH",   "BINARY",     "BIN",       "BIT",       "BOOL",
+      "CEIL",     "CHAR",    "COMPLETION", "COMPLEX",   "CPLX",      "CONJG",
+      "COS",      "COSD",    "COSH",       "COUNT",     "DATAFIELD", "DATE",
+      "DECIMAL",  "DEC",     "DIM",        "DIVIDE",    "EMPTY",     "ERF",
+      "ERFC",     "EXP",     "FIXED",      "FLOAT",     "FLOOR",     "HBOUND",
+      "HIGH",     "IMAG",    "LBOUND",     "LINENO",    "LOG",       "LOG10",
+      "LOG2",     "LOW",     "MULTIPLY",   "NULL",      "NULLO",     "OFFSET",
+      "ONCHAR",   "ONCODE",  "ONCOUNT",    "ONFILE",    "ONKEY",     "ONLOC",
+      "ONSOURCE", "POINTER", "POLY",       "PRECISION", "PRIORITY",  "PROD",
+      "REAL",     "REPEAT",  "ROUND",      "SIN",       "SIND",      "SINH",
+      "SQRT",     "STATUS",  "STRING",     "SUM",       "TAN",       "TAND",
+      "TANH",     "TIME",    "TRANSLATE",  "TRUNC",     "UNSPEC",    "VERIFY"};
   return names.contains(name);
 }
 
 typed::ExpressionPtr Analyzer::builtin(const syntax::Expression &source) {
   const std::string &name = source.text;
+  if (name == "INDEX" || name == "LENGTH" || name == "SUBSTR")
+    return stringBuiltin(source);
   enum { None, Abs, Sign, Mod, Min, Max };
   int function = llvm::StringSwitch<int>(name)
                      .Case("ABS", Abs)
@@ -261,6 +352,72 @@ typed::ExpressionPtr Analyzer::builtin(const syntax::Expression &source) {
   return result;
 }
 
+typed::ExpressionPtr Analyzer::wholeNumber(const syntax::Expression &source) {
+  ExpressionPtr value = expression(source);
+  if (value)
+    value = toNumber(std::move(value));
+  if (!value)
+    return nullptr;
+  return convert(std::move(value), Type::fixed(true, 31));
+}
+
+// INDEX, LENGTH and SUBSTR. The manual describes them in part II, section G.
+typed::ExpressionPtr Analyzer::stringBuiltin(const syntax::Expression &source) {
+  const std::string &name = source.text;
+  size_t count = source.operands.size();
+  if (name == "LENGTH"  ? count != 1
+      : name == "INDEX" ? count != 2
+                        : count != 2 && count != 3)
+    return error(source.loc, name + (name == "LENGTH"  ? " needs one argument"
+                                     : name == "INDEX" ? " needs two arguments"
+                                                       : " needs two or three "
+                                                         "arguments"));
+
+  // Binary numbers would become bit strings. INDEX converts everything to
+  // characters if one of its arguments is a text or a decimal number.
+  auto isBit = [](const ExpressionPtr &value) {
+    return value->type.kind == Type::Bit ||
+           (value->type.isArithmetic() && value->type.binary);
+  };
+  ExpressionPtr text = expression(source.operands[0]);
+  ExpressionPtr second = name == "INDEX"    ? expression(source.operands[1])
+                         : name == "SUBSTR" ? wholeNumber(source.operands[1])
+                                            : nullptr;
+  if (!text || (count > 1 && !second))
+    return nullptr;
+  if (isBit(text) && (name != "INDEX" || isBit(second)))
+    return error(text->loc, "bit strings are not supported yet, so " + name +
+                                " needs a text");
+  text = toCharacter(std::move(text));
+  Type type = text->type;
+  if (name == "LENGTH")
+    return make(Operation::Length, Type::fixed(true, 15), source.loc,
+                std::move(text));
+  if (name == "INDEX")
+    return make(Operation::Index, Type::fixed(true, 15), source.loc,
+                std::move(text), toCharacter(std::move(second)));
+
+  if (second->operation == Operation::Constant && !type.adjustable)
+    type.length =
+        std::clamp<int64_t>(type.length - second->integer + 1, 0, type.length);
+  ExpressionPtr length;
+  if (count == 3) {
+    length = wholeNumber(source.operands[2]);
+    if (!length)
+      return nullptr;
+    if (length->operation == Operation::Constant) {
+      type.length = std::clamp<int64_t>(length->integer, 0, type.length);
+      type.adjustable = false;
+    }
+  }
+  type.varying = true;
+  ExpressionPtr result = make(Operation::Substring, type, source.loc,
+                              std::move(text), std::move(second));
+  if (length)
+    result->operands.push_back(std::move(length));
+  return result;
+}
+
 typed::ExpressionPtr Analyzer::prefix(const syntax::Expression &source) {
   ExpressionPtr operand = expression(source.operands[0]);
   if (!operand)
@@ -284,7 +441,7 @@ typed::ExpressionPtr Analyzer::infix(const syntax::Expression &source) {
   ExpressionPtr right = expression(source.operands[1]);
   if (!left || !right)
     return nullptr;
-  enum Group { Arithmetic, Comparison, Logical, Other };
+  enum Group { Arithmetic, Comparison, Logical, Text };
   auto [group, operation] =
       llvm::StringSwitch<std::pair<Group, Operation>>(source.text)
           .Case("+", {Arithmetic, Operation::Add})
@@ -300,7 +457,7 @@ typed::ExpressionPtr Analyzer::infix(const syntax::Expression &source) {
           .Cases({">=", "^<"}, {Comparison, Operation::GreaterEqual})
           .Case("&", {Logical, Operation::And})
           .Case("|", {Logical, Operation::Or})
-          .Default({Other, Operation::Constant});
+          .Default({Text, Operation::Concatenate});
   switch (group) {
   case Arithmetic:
     return arithmetic(operation, source.loc, std::move(left), std::move(right));
@@ -308,11 +465,10 @@ typed::ExpressionPtr Analyzer::infix(const syntax::Expression &source) {
     return comparison(operation, source.loc, std::move(left), std::move(right));
   case Logical:
     return logical(operation, source.loc, std::move(left), std::move(right));
-  case Other:
-    break;
+  case Text:
+    return concatenation(source.loc, std::move(left), std::move(right));
   }
-  return error(source.loc,
-               "the operator " + source.text + " is not supported yet");
+  llvm_unreachable("unknown operator");
 }
 
 typed::ExpressionPtr Analyzer::arithmetic(Operation operation, Loc loc,
@@ -337,14 +493,30 @@ typed::ExpressionPtr Analyzer::arithmetic(Operation operation, Loc loc,
               convert(std::move(right), rightType));
 }
 
-// Two bit strings are compared as such, everything else as numbers.
+typed::ExpressionPtr Analyzer::concatenation(Loc loc, ExpressionPtr left,
+                                             ExpressionPtr right) {
+  if (left->type.kind == Type::Bit && right->type.kind == Type::Bit)
+    return error(loc, "bit strings longer than one bit are not supported yet");
+  left = toCharacter(std::move(left));
+  right = toCharacter(std::move(right));
+  Type type = Type::character(left->type.length + right->type.length,
+                              left->type.varying || right->type.varying);
+  type.adjustable = left->type.adjustable || right->type.adjustable;
+  // A || B || C is put together in one step.
+  if (left->operation == Operation::Concatenate) {
+    left->type = type;
+    left->operands.push_back(std::move(right));
+    return left;
+  }
+  return make(Operation::Concatenate, type, loc, std::move(left),
+              std::move(right));
+}
+
+// Two strings are compared as such, everything else as numbers.
 typed::ExpressionPtr Analyzer::comparison(Operation operation, Loc loc,
                                           ExpressionPtr left,
                                           ExpressionPtr right) {
-  if (left->type.kind != Type::Bit || right->type.kind != Type::Bit) {
-    if (left->type.kind == Type::Character &&
-        right->type.kind == Type::Character)
-      return error(loc, "comparing texts is not supported yet");
+  if (left->type.isArithmetic() || right->type.isArithmetic()) {
     left = toNumber(std::move(left));
     right = toNumber(std::move(right));
     if (!left || !right)
@@ -355,6 +527,9 @@ typed::ExpressionPtr Analyzer::comparison(Operation operation, Loc loc,
       leftType = rightType = sumType(leftType, rightType);
     left = convert(std::move(left), leftType);
     right = convert(std::move(right), rightType);
+  } else if (left->type.kind != right->type.kind) {
+    left = toCharacter(std::move(left));
+    right = toCharacter(std::move(right));
   }
   return make(operation, Type::bit(1), loc, std::move(left), std::move(right));
 }

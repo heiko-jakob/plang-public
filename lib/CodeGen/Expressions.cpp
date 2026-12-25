@@ -317,11 +317,91 @@ llvm::Value *Generator::floatOperation(const Expression &source) {
   return checkFloat(builder.CreateFPCast(result, type), loc);
 }
 
+Generator::Value Generator::load(const Type &type, llvm::Value *place,
+                                 llvm::Value *length) {
+  if (type.kind == Type::Character) {
+    if (!type.varying)
+      return {place, length};
+    length = builder.CreateLoad(builder.getInt16Ty(), place);
+    return {builder.CreateConstGEP1_64(builder.getInt8Ty(), place, 2),
+            builder.CreateZExt(length, builder.getInt64Ty())};
+  }
+  llvm::Value *value = builder.CreateLoad(storageType(type), place);
+  if (type.kind == Type::Fixed)
+    value = builder.CreateSExt(value, builder.getInt64Ty());
+  return {value};
+}
+
+Generator::Value Generator::pad(Value text, int length) {
+  llvm::Value *size = builder.getInt64(length);
+  llvm::Value *place = space(length, size);
+  copy(place, size, text);
+  return {place, size};
+}
+
+void Generator::copy(llvm::Value *target, llvm::Value *length, Value text) {
+  llvm::Value *copied =
+      builder.CreateBinaryIntrinsic(Intrinsic::umin, length, text.length);
+  // The text can be a part of the target.
+  builder.CreateMemMove(target, MaybeAlign(), text.value, MaybeAlign(), copied);
+  builder.CreateMemSet(builder.CreateGEP(builder.getInt8Ty(), target, copied),
+                       builder.getInt8(' '), builder.CreateSub(length, copied),
+                       MaybeAlign());
+}
+
+Generator::Value Generator::concatenate(const Expression &source) {
+  std::vector<Value> parts;
+  llvm::Value *length = builder.getInt64(0);
+  for (const auto &operand : source.operands) {
+    parts.push_back(expression(*operand));
+    length = builder.CreateAdd(length, parts.back().length);
+  }
+  llvm::Value *text = space(source.type.length, length);
+  llvm::Value *place = text;
+  for (const Value &part : parts) {
+    builder.CreateMemCpy(place, MaybeAlign(), part.value, MaybeAlign(),
+                         part.length);
+    place = builder.CreateGEP(builder.getInt8Ty(), place, part.length);
+  }
+  return {text, length};
+}
+
+// If the start or the length do not fit, the result is what the manual says for
+// the condition STRINGRANGE: only the part that lies inside the text.
+Generator::Value Generator::substring(Value text, const Expression &start,
+                                      const Expression *length) {
+  auto lower = [&](llvm::Value *left, llvm::Value *right) {
+    return builder.CreateBinaryIntrinsic(Intrinsic::smin, left, right);
+  };
+  auto higher = [&](llvm::Value *left, llvm::Value *right) {
+    return builder.CreateBinaryIntrinsic(Intrinsic::smax, left, right);
+  };
+  llvm::Value *zero = builder.getInt64(0);
+  llvm::Value *first = builder.CreateSub(number(start), builder.getInt64(1));
+  // Offsets behind "text", from zero.
+  llvm::Value *end = text.length;
+  if (length)
+    end = lower(end, builder.CreateAdd(first, number(*length)));
+  first = lower(higher(first, zero), text.length);
+  return {builder.CreateGEP(builder.getInt8Ty(), text.value, first),
+          higher(builder.CreateSub(end, first), zero)};
+}
+
 llvm::Value *Generator::comparison(const Expression &source) {
   const Type &first = source.operands[0]->type;
   const Type &second = source.operands[1]->type;
-  llvm::Value *left = number(*source.operands[0]);
-  llvm::Value *right = number(*source.operands[1]);
+  llvm::Value *left, *right;
+  if (first.kind == Type::Character) {
+    Value one = expression(*source.operands[0]);
+    Value other = expression(*source.operands[1]);
+    left = call("plang_compare",
+                {one.value, one.length, other.value, other.length},
+                builder.getInt64Ty());
+    right = builder.getInt64(0);
+  } else {
+    left = number(*source.operands[0]);
+    right = number(*source.operands[1]);
+  }
   bool isFloat = first.kind == Type::Float;
   if (first.kind == Type::Fixed && first.scale != second.scale) {
     // The points are aligned at the longer fraction.
@@ -368,15 +448,19 @@ Generator::Value Generator::expression(const Expression &source) {
     return {builder.CreateGlobalString(source.text, "text", 0, &module,
                                        /*AddNull=*/false),
             builder.getInt64(source.text.size())};
-  case Expression::Load: {
-    llvm::Value *value = builder.CreateLoad(
-        storageType(type), variables[source.variable], source.variable->name);
-    if (type.kind == Type::Fixed)
-      value = builder.CreateSExt(value, builder.getInt64Ty());
-    return {value};
-  }
+  case Expression::Load:
+    return load(type, address(source.variable),
+                declaredLength(source.variable));
+  case Expression::Call:
+    return load(type, call(source), builder.getInt64(type.length));
+  case Expression::Reference:
+  case Expression::Copy:
+  case Expression::EntryValue:
+    llvm_unreachable("only an argument");
   case Expression::Convert: {
     const Type &from = source.operands[0]->type;
+    if (from.kind == Type::Character)
+      return pad(expression(*source.operands[0]), type.length);
     llvm::Value *value = number(*source.operands[0]);
     if (from.kind == Type::Bit && type.kind == Type::Fixed)
       return {builder.CreateZExt(value, builder.getInt64Ty())};
@@ -422,6 +506,21 @@ Generator::Value Generator::expression(const Expression &source) {
     return {source.operation == Expression::And
                 ? builder.CreateAnd(left, right)
                 : builder.CreateOr(left, right)};
+  }
+  case Expression::Concatenate:
+    return concatenate(source);
+  case Expression::Substring:
+    return substring(expression(*source.operands[0]), *source.operands[1],
+                     source.operands.size() == 3 ? source.operands[2].get()
+                                                 : nullptr);
+  case Expression::Length:
+    return {expression(*source.operands[0]).length};
+  case Expression::Index: {
+    Value text = expression(*source.operands[0]);
+    Value part = expression(*source.operands[1]);
+    return {call("plang_index",
+                 {text.value, text.length, part.value, part.length},
+                 builder.getInt64Ty())};
   }
   case Expression::Not:
     return {builder.CreateNot(number(*source.operands[0]))};

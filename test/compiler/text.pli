@@ -1,0 +1,35 @@
+/*
+The lengths of texts, and how numbers become texts.
+RUN: plang %s -dump-typed | FileCheck %s --strict-whitespace --match-full-lines
+
+CHECK:program TEXT
+CHECK-NEXT:  variable A char(5)
+CHECK-NEXT:  variable V char(10) var
+CHECK-NEXT:  variable W char(10) var
+CHECK-NEXT:  variable N fixed bin(15)
+CHECK-NEXT:  variable (value) fixed dec(1)
+CHECK-NEXT:  assign V = char(4) 'abab'
+CHECK-NEXT:  assign W = char(4) 'abab'
+CHECK-NEXT:  assign A = concatenate char(16) var (V, A, char(1) 'x')
+CHECK-NEXT:  assign A = concatenate char(12) var (substring char(9) var (V, fixed bin(31) 2), substring char(3) var (A, convert fixed bin(31) (N), fixed bin(31) 3))
+CHECK-NEXT:  assign (value) = fixed dec(1) 1
+CHECK-NEXT:  assign V = convert char(4) ((value))
+CHECK-NEXT:  assign A = convert char(4) ((value))
+CHECK-NEXT:  assign W = convert char(4) ((value))
+CHECK-NEXT:    start fixed bin(31) 2
+CHECK-NEXT:  assign A = convert char(9) (convert fixed dec(6) (N))
+CHECK-NEXT:    start convert fixed bin(31) (N)
+CHECK-NEXT:    length convert fixed bin(31) (add fixed bin(16) (N, fixed bin(5) 1))
+CHECK-NEXT:  assign N = convert fixed bin(15) (add fixed bin(16) (length fixed bin(15) (concatenate char(15) var (V, convert char(5) (fixed dec(2,1) 15/10**1))), index fixed bin(15) (A, convert char(1) (bit(1) '1'B))))
+CHECK-NEXT:  if or bit(1) (greater bit(1) (A, char(1) 'b'), equal bit(1) (convert char(1) (bit(1) '1'B), V))
+CHECK-NEXT:    stop
+*/
+text: proc options(main);
+  dcl a char(5), (v, w) character(10) varying init((2)'ab'), n fixed bin;
+  a = v || a || 'x';
+  a = substr(v, 2) || substr(a, n, 3);
+  v, a, substr(w, 2) = 1;
+  substr(a, n, n + 1) = n;
+  n = length(v || 1.5) + index(a, '1'b);
+  if a > 'b' | '1'b = v then stop;
+end text;

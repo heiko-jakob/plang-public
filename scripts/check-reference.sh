@@ -5,6 +5,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/../test/run"
 
+# Lines on MVS are filled with blanks, so the reference has none at their ends.
+same() {
+  [ -f "$1" ] && [ -f "$2" ] && diff -q <(sed 's/ *$//' "$1") "$2" >/dev/null
+}
+
 # Prints "TEST FILE" for each difference, or "TEST all" without a reference.
 differences() {
   for test in */; do
@@ -14,7 +19,7 @@ differences() {
       continue
     fi
     for file in $( (ls "$test/expected"; ls "$test/reference") | sort -u); do
-      cmp -s "$test/expected/$file" "$test/reference/$file" || echo "$test $file"
+      same "$test/expected/$file" "$test/reference/$file" || echo "$test $file"
     done
   done | sort
 }

@@ -1,0 +1,39 @@
+/* Character strings without bit strings: comparison, ||, SUBSTR, INDEX
+   and LENGTH, alone and together. */
+TEXTS: PROCEDURE OPTIONS(MAIN);
+  DECLARE A CHARACTER(5) INIT('ABC'), V CHARACTER(300) VARYING,
+          W CHARACTER(10) VARYING INIT('XYZ'), L CHARACTER(1000),
+          N FIXED BINARY INIT(12);
+  /* Results that are longer or shorter than the target. */
+  PUT LIST('(' || A || ')', '(' || W || ')', LENGTH(A), LENGTH(W));
+  A, W = 'HELLO WORLD';
+  PUT SKIP LIST('(' || A || ')', '(' || W || ')', LENGTH(W));
+  /* The value is a part of the target. */
+  A = SUBSTR(A, 2);
+  PUT SKIP LIST('(' || A || ')');
+  W = SUBSTR(W, 7) || SUBSTR(W, 1, 3);
+  PUT LIST('(' || W || ')');
+  SUBSTR(W, 2, 2) = SUBSTR(W, 1, 2);
+  PUT LIST('(' || W || ')');
+  /* Numbers become texts. */
+  PUT SKIP LIST(N || A, 1.5 || 'Z', INDEX(1.25, '.'));
+  A, W, N = 5;
+  PUT SKIP LIST('(' || A || ')', '(' || W || ')', N);
+  /* A comparison is a text of one character. */
+  PUT SKIP LIST((1 = 1) || 'X', ('A' = 'B') || 'X');
+  IF '1'B = '1' THEN PUT LIST('EQUAL');
+  /* A text that grows in a loop. */
+  V = '';
+  DO N = 1 TO 50;
+    V = V || 'AB' || SUBSTR(V, 1, LENGTH(V) / 8);
+  END;
+  PUT SKIP LIST(LENGTH(V), SUBSTR(V, 290));
+  L = V || V || V;
+  PUT LIST('(' || SUBSTR(L, 897, 8) || ')');
+  /* A loop over texts. */
+  PUT SKIP;
+  DO A = 'ONE', 'TWO', SUBSTR(A, 2) WHILE(A ¬= 'O');
+    PUT LIST(A || '.');
+  END;
+  PUT SKIP LIST(INDEX(A, 'O'), INDEX('', 'X'), (2)'''' || (3)'-');
+END TEXTS;

@@ -1,0 +1,12 @@
+/* SUBSTR outside of the text gives the part that lies inside. */
+OUTSIDE: PROCEDURE OPTIONS(MAIN);
+  DECLARE A CHARACTER(5) INIT('ABCDE'), W CHARACTER(9) VARYING INIT('XYZ');
+  PUT LIST('(' || SUBSTR(A, 0, 3) || ')', '(' || SUBSTR(A, 4, 10) || ')');
+  PUT LIST('(' || SUBSTR(A, 9) || ')', '(' || SUBSTR(A, 2, -1) || ')');
+  PUT SKIP LIST('(' || SUBSTR(A, -5, 3) || ')', '(' || SUBSTR(W, 4) || ')');
+  SUBSTR(A, 4, 9) = '1234';
+  SUBSTR(A, 0, 2) = '56';
+  SUBSTR(W, 3, 2) = '78';
+  SUBSTR(W, 7) = '9';
+  PUT SKIP LIST(A, W || '*');
+END OUTSIDE;

@@ -12,16 +12,24 @@ struct Type {
     Float,
     Character,
     Bit,
+    Entry, // a procedure that is passed as an argument
   };
   Kind kind = Fixed;
-  bool binary = false; // the base of Fixed and Float
-  int precision = 0;   // digits of Fixed and Float, in their base
-  int scale = 0;       // digits of Fixed behind the point, can be negative
-  int length = 0;      // of Character and Bit
+  bool binary = false;  // the base of Fixed and Float
+  int precision = 0;    // digits of Fixed and Float, in their base
+  int scale = 0;        // digits of Fixed behind the point, can be negative
+  int length = 0;       // of Character and Bit, the highest one if it varies
+  bool varying = false; // Character with a length that can change
+  // Character of a variable whose length, or highest length, is calculated when
+  // the program runs. "length" is then the highest one there is.
+  bool adjustable = false;
+
+  // PL/I (F) has no longer strings.
+  static constexpr int maxLength = 32767;
 
   static Type fixed(bool binary, int precision, int scale = 0);
   static Type floating(bool binary, int precision);
-  static Type character(int length);
+  static Type character(int length, bool varying = false);
   static Type bit(int length);
 
   bool isArithmetic() const { return kind == Fixed || kind == Float; }

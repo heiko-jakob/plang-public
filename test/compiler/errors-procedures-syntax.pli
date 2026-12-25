@@ -1,0 +1,68 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+main: proc options(main);
+  proc; end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:3: error: this procedure needs a name, such as NAME: PROCEDURE;
+*/
+a: b: proc; end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:7: error: a procedure with several names is not supported yet
+*/
+c: proc(1); end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:9: error: expected the name of a parameter
+*/
+d: proc(x; end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:10: error: expected ')' or ',' after a parameter
+*/
+e: proc options(main); end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:9: error: OPTIONS is only possible for the main procedure
+*/
+f: proc returns(fixed) returns(fixed); end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:24: error: RETURNS is given twice
+*/
+g: proc fixed; end;
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: expected ';' at the end of the PROCEDURE statement
+CHECK-DAG: :[[#@LINE-3]]:9: error: 'FIXED' does not start a statement
+*/
+  call;
+/*
+CHECK-DAG: :[[#@LINE-2]]:7: error: expected a name
+*/
+  call 1;
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: expected a name
+*/
+  return 1;
+/*
+CHECK-DAG: :[[#@LINE-2]]:10: error: expected ';' at the end of the RETURN statement
+*/
+  return(1;
+/*
+CHECK-DAG: :[[#@LINE-2]]:11: error: expected ')' after the value
+*/
+  dcl x entry(1 a, 2 b);
+/*
+CHECK-DAG: :[[#@LINE-2]]:15: error: structures are not supported yet
+*/
+  dcl y entry((5) fixed);
+/*
+CHECK-DAG: :[[#@LINE-2]]:15: error: arrays are not supported yet
+*/
+  begin
+/*
+CHECK-DAG: :[[#@LINE-2]]:8: error: expected ';' at the end of the BEGIN statement
+*/
+  end;
+  go to h;
+h: entry;
+/*
+CHECK-DAG: :[[#@LINE-2]]:4: error: the ENTRY statement is not supported yet
+*/
+end main;
