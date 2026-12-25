@@ -1,0 +1,34 @@
+/*
+RUN: plang %s -dump-ast | FileCheck %s --check-prefix=AST --strict-whitespace
+RUN: plang %s -dump-typed | FileCheck %s --check-prefix=TYPED --strict-whitespace
+RUN: plang %s -emit-llvm -o - | FileCheck %s --check-prefix=IR
+
+AST:       procedure HELLO <[[#@LINE+25]]:1>
+AST-NEXT:    put <{{[0-9]+}}:3>
+AST-NEXT:      skip 1
+AST-NEXT:      constant 'one' <{{[0-9]+}}:17>
+AST-NEXT:    put
+AST-NEXT:      file SYSPRINT <{{[0-9]+}}:33>
+AST-NEXT:      skip 3
+AST-NEXT:      constant 'two'
+AST-NEXT:      constant 'three'
+
+TYPED:       program HELLO
+TYPED-NEXT:    file SYSPRINT print dd SYSPRINT
+TYPED-NEXT:    put SYSPRINT skip 1
+TYPED-NEXT:    put SYSPRINT list char(3) 'one'
+TYPED-NEXT:    put SYSPRINT skip 3
+TYPED-NEXT:    put SYSPRINT list char(3) 'two'
+TYPED-NEXT:    put SYSPRINT list char(5) 'three'
+
+IR: @[[NAME:.*]] = private unnamed_addr constant [9 x i8] c"SYSPRINT\00"
+IR: @file.SYSPRINT = internal global { ptr, ptr } { ptr @[[NAME]], ptr null }
+IR: call void @plang_put_skip(ptr @file.SYSPRINT, i64 1)
+IR: call void @plang_put_list_char(ptr @file.SYSPRINT, ptr @{{.*}}, i64 3)
+IR: call void @plang_put_skip(ptr @file.SYSPRINT, i64 3)
+*/
+
+hello: proc options(main);
+  put skip list('one');
+  put list('two', 'three') file(sysprint) skip(3);
+end hello;

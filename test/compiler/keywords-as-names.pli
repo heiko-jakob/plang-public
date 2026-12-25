@@ -1,0 +1,10 @@
+/*
+PL/I has no reserved words.
+RUN: plang %s -dump-typed | FileCheck %s
+
+CHECK: program PUT
+CHECK: char(1) 'X'
+*/
+put: proc options(main);
+  put list('X');
+end put;

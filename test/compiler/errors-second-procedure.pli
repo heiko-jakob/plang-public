@@ -1,0 +1,9 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s
+CHECK: :[[#@LINE+5]]:1: error: only one procedure per file is supported so far
+*/
+hello: proc options(main);
+end hello;
+
+again: proc options(main);
+end again;

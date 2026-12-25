@@ -2,7 +2,92 @@
 
 A PL/I compiler for Linux on x86_64, arm64 and s390x, built on LLVM.
 
-Plang starts with the language of IBM's PL/I (F) compiler. The first milestone
-is a Hello World program.
+Plang starts with the language of IBM's PL/I (F) compiler. So far it compiles
+Hello World:
 
-Licence: Apache 2.0 with the LLVM exceptions, see `LICENSE`.
+```
+hello: proc options(main);
+         dcl outfile file stream output print;
+         display('Hello CONSOLE!');
+         put skip list('Hello SYSPRINT!');
+         put file(outfile) skip list('Hello FILE!');
+  end hello;
+```
+
+## Building
+
+Plang needs Clang and LLVM 23, CMake and Ninja, and the GCC cross-compilers for
+arm64 and s390x. The image `build-linux-x86_64` from `another repository` has them.
+
+```
+scripts/build.sh          # the compiler and libplang, in build/
+lit -v test/compiler      # the compiler tests
+scripts/build-tests.sh    # the test programs, for all three targets
+build/run-tests/run-tests.sh x86_64
+```
+
+To build libplang for fewer targets, set `PLANG_TARGETS`, for example
+`cmake -S . -B build -DPLANG_TARGETS=x86_64`.
+
+## Using
+
+```
+build/bin/plang hello.pli -o hello
+./hello
+```
+
+`--target=s390x-linux-gnu` and `--target=aarch64-linux-gnu` compile for another
+processor. `plang --help` lists all options.
+
+Plang creates the object file itself and calls `clang` to link it.
+`--linker=gcc` uses GCC instead, so Clang is not required. For another processor,
+name the GCC that belongs to it: `--linker=s390x-linux-gnu-gcc`.
+
+## Supported PL/I
+
+One main procedure with these statements:
+
+| Statement | Notes |
+|---|---|
+| `DISPLAY('text');` | At most 126 characters, as in PL/I (F) |
+| `DECLARE name FILE STREAM OUTPUT PRINT;` | Declares one or more files. `DCL` is the short form |
+| `PUT FILE(name) SKIP(n) LIST('text', ...);` | Writes to a file, or to SYSPRINT without `FILE`. `SKIP` or `LIST` can be left out |
+
+`PUT` follows the layout rules of PL/I (F): lines of 120 characters, and list
+items at positions 1, 25, 49, 73 and 97. `SKIP` ends the current line, so a
+program that starts with it writes an empty line first. Pages are not supported
+yet.
+
+Everything else is reported as not supported yet.
+
+## Folders
+
+| Folder | Content |
+|---|---|
+| `tools/plang/` | The `plang` command |
+| `lib/Basic/` | Source positions, messages |
+| `lib/Syntax/` | Lexer, parser and syntax tree |
+| `lib/Sema/` | Checks, and the typed tree |
+| `lib/CodeGen/` | LLVM IR and object files |
+| `lib/Driver/` | Runs the stages, calls the linker |
+| `runtime/` | libplang, the library every compiled program is linked with |
+| `test/compiler/` | Trees, LLVM IR and error messages |
+| `test/run/` | Programs that are run on all three targets |
+| `scripts/` | Everyday commands |
+
+## Where output goes
+
+| MVS name | On Linux |
+|---|---|
+| CONSOLE | Standard error |
+| SYSPRINT | Standard output |
+| Any other file, such as OUTFILE | A file of that name in the current directory |
+
+A variable named `DD_` and the file name chooses another path, like a DD
+statement on MVS: `DD_OUTFILE=/tmp/hello.txt ./hello`. This works for SYSPRINT
+too. An existing file is replaced. As on MVS, only the first 8 characters of a
+file name count here: the file `CUSTOMERLIST` uses `DD_CUSTOMER`.
+
+## Licence
+
+Apache 2.0 with the LLVM exceptions, see `LICENSE`.

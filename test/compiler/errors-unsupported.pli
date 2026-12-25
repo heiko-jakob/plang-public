@@ -1,0 +1,40 @@
+/*
+Valid PL/I that Plang does not support yet.
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+hello: proc options(main);
+  if a = b then do;
+/*
+CHECK: :[[#@LINE-2]]:3: error: the IF statement is not supported yet
+*/
+    display('in a group');
+  end;
+  do = 1;
+/*
+CHECK: :[[#@LINE-2]]:3: error: assignments are not supported yet
+*/
+  display(3) = 1;
+/*
+CHECK: :[[#@LINE-2]]:3: error: assignments are not supported yet
+*/
+  display('Name?') reply(name);
+/*
+CHECK: :[[#@LINE-2]]:20: error: REPLY is not supported yet
+*/
+  display(name);
+/*
+CHECK: :[[#@LINE-2]]:11: error: only character constants such as 'TEXT' are supported here so far
+*/
+  %include header;
+/*
+CHECK: :[[#@LINE-2]]:3: error: compile-time statements are not supported yet
+*/
+  inner: proc;
+/*
+CHECK: :[[#@LINE-2]]:3: error: labels and inner procedures are not supported yet
+*/
+    begin;
+/*
+CHECK: :[[#@LINE-2]]:5: error: the BEGIN statement is not supported yet
+*/
+end hello;

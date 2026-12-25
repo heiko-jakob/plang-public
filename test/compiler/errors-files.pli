@@ -1,0 +1,17 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+hello: proc options(main);
+  dcl plain file stream output;
+/*
+CHECK: :[[#@LINE-2]]:7: error: files without the attribute PRINT are not supported yet
+*/
+  dcl twice file print, twice file print;
+/*
+CHECK: :[[#@LINE-2]]:25: error: TWICE is declared twice
+*/
+  dcl count;
+/*
+CHECK: :[[#@LINE-2]]:7: error: only files can be declared so far, with the attributes FILE STREAM OUTPUT PRINT
+*/
+end hello;

@@ -1,0 +1,30 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+hello: proc options(main);
+  dcl infile file input;
+/*
+CHECK: :[[#@LINE-2]]:19: error: the attribute INPUT is not supported yet
+*/
+  dcl (a, b) file print;
+/*
+CHECK: :[[#@LINE-2]]:7: error: declaring several names in parentheses is not supported yet
+*/
+  dcl 1 s;
+/*
+CHECK: :[[#@LINE-2]]:7: error: structures are not supported yet
+*/
+  dcl t(10) fixed;
+/*
+CHECK: :[[#@LINE-2]]:8: error: arrays are not supported yet
+*/
+  dcl f file print g file print;
+/*
+CHECK: :[[#@LINE-2]]:19: error: expected ';' at the end of the DECLARE statement
+CHECK: :[[#@LINE-3]]:20: error: 'G' does not start a statement
+*/
+  dcl;
+/*
+CHECK: :[[#@LINE-2]]:6: error: expected a name to declare
+*/
+end hello;

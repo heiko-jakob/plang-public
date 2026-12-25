@@ -1,0 +1,38 @@
+// The interface between compiled PL/I programs and libplang.
+//
+// The compiler calls these functions by name, so a change here needs the same
+// change in lib/CodeGen. All integers are 64 bits wide: narrower ones would
+// have to be extended differently on each processor.
+#pragma once
+
+#include <cstdint>
+
+struct PlangPrintFile;
+
+// One file of the program. The compiler creates it with only the name filled
+// in; the runtime opens the file at its first use.
+struct PlangFile {
+  const char *name;      // the MVS name (ddname), at most 8 characters
+  PlangPrintFile *print; // null until the file is open
+};
+
+extern "C" {
+// The main procedure, provided by the compiled program.
+extern void (*const plang_main)();
+
+// DISPLAY: writes a message to CONSOLE, as a line of its own.
+void plang_display(const char *text, int64_t length);
+
+// PUT SKIP(lines), with lines > 0.
+void plang_put_skip(PlangFile *file, int64_t lines);
+
+// PUT LIST with one character value.
+void plang_put_list_char(PlangFile *file, const char *text, int64_t length);
+}
+
+// Ends all open files. Called when the program ends.
+void plangCloseFiles();
+
+// Reports an error of the running program and ends it. "reason" may be null.
+[[noreturn]] void plangFail(const char *what, const char *name,
+                            const char *path, const char *reason);

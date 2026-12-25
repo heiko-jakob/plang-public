@@ -1,0 +1,31 @@
+/*
+Several errors are reported in one run, each at the right place.
+RUN: not plang %s 2>&1 | FileCheck %s --strict-whitespace --match-full-lines --implicit-check-not=error:
+*/
+hello: proc options(main);
+  display('one')
+/*
+CHECK:{{.*}}errors-syntax.pli:[[#@LINE-2]]:17: error: expected ';' at the end of the DISPLAY statement
+CHECK-NEXT:  display('one')
+CHECK-NEXT:                ^
+*/
+  display 'two');
+/*
+CHECK:{{.*}}:[[#@LINE-2]]:11: error: expected '(' after DISPLAY
+*/
+  display('three' 4);
+/*
+CHECK:{{.*}}:[[#@LINE-2]]:19: error: expected ')' after the message
+*/
+  display('101'b);
+/*
+CHECK:{{.*}}:[[#@LINE-2]]:16: error: bit constants are not supported yet
+*/
+  dsiplay('four');
+/*
+CHECK:{{.*}}:[[#@LINE-2]]:3: error: 'DSIPLAY' does not start a statement
+*/
+end goodbye;
+/*
+CHECK:{{.*}}:[[#@LINE-2]]:5: error: this END names GOODBYE, but the procedure is HELLO
+*/
