@@ -1,0 +1,8 @@
+/* SELECT came with later compilers. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY INIT(1);
+  SELECT(I);
+    WHEN(1) PUT LIST('ONE');
+    OTHERWISE PUT LIST('OTHER');
+  END;
+END T;

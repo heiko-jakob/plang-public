@@ -1,0 +1,6 @@
+/* CHARACTER needs a length in PL/I (F). */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE C CHARACTER;
+  C = 'A';
+  PUT LIST(C);
+END T;

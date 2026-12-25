@@ -1,0 +1,8 @@
+/* LEAVE came with later compilers. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  DO I = 1 TO 3;
+    LEAVE;
+  END;
+  PUT LIST(I);
+END T;

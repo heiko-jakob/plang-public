@@ -1,0 +1,6 @@
+/* The structure has no such member. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE 1 A, 2 X FIXED BINARY;
+  A.Y = 1;
+  PUT LIST('ONE');
+END T;

@@ -1,0 +1,8 @@
+/* A call with too many arguments. */
+T: PROCEDURE OPTIONS(MAIN);
+  CALL P(1, 2);
+P: PROCEDURE(A);
+    DECLARE A FIXED DECIMAL(1);
+    PUT LIST(A);
+  END P;
+END T;

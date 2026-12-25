@@ -1,0 +1,6 @@
+/* Two operators without an operand between them. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  I = 1 * / 2;
+  PUT LIST(I);
+END T;

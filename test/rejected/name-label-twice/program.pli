@@ -1,0 +1,6 @@
+/* The same label stands at two statements. */
+T: PROCEDURE OPTIONS(MAIN);
+  GO TO L;
+L: PUT LIST('ONE');
+L: PUT LIST('TWO');
+END T;

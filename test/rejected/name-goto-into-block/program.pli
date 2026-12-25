@@ -1,0 +1,7 @@
+/* A label inside a BEGIN block is not known outside. */
+T: PROCEDURE OPTIONS(MAIN);
+  GO TO INSIDE;
+  BEGIN;
+INSIDE: PUT LIST('ONE');
+  END;
+END T;

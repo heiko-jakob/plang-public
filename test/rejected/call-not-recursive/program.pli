@@ -1,0 +1,8 @@
+/* A procedure that calls itself without RECURSIVE. */
+T: PROCEDURE OPTIONS(MAIN);
+  CALL P;
+P: PROCEDURE;
+    PUT LIST('ONE');
+    CALL P;
+  END P;
+END T;

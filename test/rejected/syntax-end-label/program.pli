@@ -1,0 +1,6 @@
+/* END names a label that does not exist. */
+T: PROCEDURE OPTIONS(MAIN);
+  DO;
+    PUT LIST('ONE');
+  END WRONG;
+END T;

@@ -1,0 +1,4 @@
+/* A character constant without its closing quote. */
+T: PROCEDURE OPTIONS(MAIN);
+  PUT LIST('ONE);
+END T;

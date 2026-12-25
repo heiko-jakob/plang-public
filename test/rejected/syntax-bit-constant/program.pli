@@ -1,0 +1,4 @@
+/* A bit constant can only hold 0 and 1. */
+T: PROCEDURE OPTIONS(MAIN);
+  PUT LIST('102'B);
+END T;

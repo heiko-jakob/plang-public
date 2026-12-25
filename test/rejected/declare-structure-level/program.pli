@@ -1,0 +1,5 @@
+/* A structure has to start with level 1. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE 2 S, 3 X FIXED BINARY, 3 Y FIXED BINARY;
+  PUT LIST('ONE');
+END T;

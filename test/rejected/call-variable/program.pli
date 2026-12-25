@@ -1,0 +1,6 @@
+/* CALL of a name that is a variable. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  CALL I;
+  PUT LIST('ONE');
+END T;

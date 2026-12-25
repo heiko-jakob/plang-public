@@ -1,0 +1,8 @@
+/* GO TO into an iterative DO group. */
+T: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+  GO TO INSIDE;
+  DO I = 1 TO 3;
+INSIDE: PUT LIST(I);
+  END;
+END T;

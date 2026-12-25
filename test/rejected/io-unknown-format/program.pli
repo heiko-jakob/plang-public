@@ -1,0 +1,5 @@
+/* A format item that does not exist. */
+T: PROCEDURE OPTIONS(MAIN);
+  PUT EDIT('ONE') (Q(5));
+  PUT LIST('TWO');
+END T;

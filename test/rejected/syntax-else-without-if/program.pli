@@ -1,0 +1,5 @@
+/* ELSE without an IF. */
+T: PROCEDURE OPTIONS(MAIN);
+  PUT LIST('ONE');
+  ELSE PUT LIST('TWO');
+END T;

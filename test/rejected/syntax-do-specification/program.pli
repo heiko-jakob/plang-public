@@ -1,0 +1,6 @@
+/* DO with TO but without a variable. */
+T: PROCEDURE OPTIONS(MAIN);
+  DO 1 TO 3;
+    PUT LIST('ONE');
+  END;
+END T;
