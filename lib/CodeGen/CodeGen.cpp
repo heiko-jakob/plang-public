@@ -15,7 +15,7 @@ class Generator {
 public:
   Generator(Module &module)
       : module(module), builder(module.getContext()),
-        pointer(builder.getPtrTy()), integer(builder.getInt64Ty()) {}
+        pointer(builder.getPtrTy()) {}
 
   void run(const typed::Program &program);
 
@@ -23,7 +23,26 @@ public:
     call("plang_display", {text(display.text), length(display.text)});
   }
 
+  void operator()(const typed::PutSkip &put) {
+    call("plang_put_skip", {files[put.file], builder.getInt64(put.lines)});
+  }
+
+  void operator()(const typed::PutListCharacter &put) {
+    call("plang_put_list_char",
+         {files[put.file], text(put.text), length(put.text)});
+  }
+
 private:
+  // Creates a PlangFile, see runtime/runtime.h.
+  GlobalVariable *file(const typed::File &file) {
+    Constant *name = builder.CreateGlobalString(file.name, "name", 0, &module);
+    Constant *closed = ConstantPointerNull::get(pointer);
+    Constant *value = ConstantStruct::getAnon({name, closed});
+    return new GlobalVariable(module, value->getType(), /*isConstant=*/false,
+                              GlobalValue::InternalLinkage, value,
+                              "file." + file.name);
+  }
+
   Value *text(StringRef value) {
     return builder.CreateGlobalString(value, "text", 0, &module,
                                       /*AddNull=*/false);
@@ -41,7 +60,7 @@ private:
   Module &module;
   IRBuilder<> builder;
   PointerType *pointer;
-  IntegerType *integer;
+  std::vector<GlobalVariable *> files; // like Program::files
 };
 } // namespace
 
@@ -51,6 +70,8 @@ void Generator::run(const typed::Program &program) {
                                      program.name, module);
   builder.SetInsertPoint(
       BasicBlock::Create(module.getContext(), "entry", procedure));
+  for (const typed::File &used : program.files)
+    files.push_back(file(used));
   for (const typed::Action &action : program.actions)
     std::visit(*this, action);
   builder.CreateRetVoid();

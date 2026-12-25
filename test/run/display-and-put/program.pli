@@ -1,0 +1,4 @@
+hello: proc options(main);
+         display('Hello CONSOLE!');
+         put skip list('Hello SYSPRINT!');
+  end hello;

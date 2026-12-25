@@ -14,6 +14,16 @@ public:
     constant(display.message);
   }
 
+  void operator()(const Put &put) {
+    out << "  put" << at(put.loc) << '\n';
+    if (put.file)
+      out << "    file " << put.file->text << at(put.file->loc) << '\n';
+    if (put.skip)
+      out << "    skip " << *put.skip << '\n';
+    for (const Constant &item : put.items)
+      constant(item);
+  }
+
   void constant(const Constant &constant) {
     out << "    constant '" << constant.text << "'" << at(constant.loc) << '\n';
   }

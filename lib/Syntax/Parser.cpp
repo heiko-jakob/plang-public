@@ -12,7 +12,7 @@ static bool isLaterStatement(StringRef name) {
       "ALLOCATE", "BEGIN",   "CALL",    "CLOSE", "DCL",    "DECLARE",
       "DELAY",    "DELETE",  "DO",      "ENTRY", "EXIT",   "FORMAT",
       "FREE",     "GET",     "GO",      "GOTO",  "IF",     "LOCATE",
-      "ON",       "OPEN",    "PROC",    "PROCEDURE", "PUT", "READ",
+      "ON",       "OPEN",    "PROC",    "PROCEDURE", "READ",
       "RETURN",   "REVERT",  "REWRITE", "SIGNAL", "STOP",  "UNLOCK",
       "WAIT",     "WRITE"};
   return names.contains(name);
@@ -31,6 +31,10 @@ private:
   bool procedureHeader(Procedure &procedure);
   bool body(Procedure &procedure);
   bool display(Procedure &procedure);
+  bool put(Procedure &procedure);
+  bool putFile(Put &put);
+  bool putSkip(Put &put);
+  bool putList(Put &put);
   bool constant(Constant &constant);
 
   const Token &token(size_t ahead = 0) const {
@@ -123,6 +127,83 @@ bool Parser::display(Procedure &procedure) {
   return endOfStatement("DISPLAY");
 }
 
+// The options of PUT can come in any order, but only once each.
+bool Parser::put(Procedure &procedure) {
+  Put put;
+  put.loc = token().begin;
+  advance();
+  bool any = false;
+  while (token().kind == Token::Identifier) {
+    const Token &option = token();
+    bool known = true, repeated = false;
+    if (option.is("FILE"))
+      repeated = put.file.has_value();
+    else if (option.is("SKIP"))
+      repeated = put.skip.has_value();
+    else if (option.is("LIST"))
+      repeated = !put.items.empty();
+    else
+      known = false;
+    if (!known) {
+      if (option.is("DATA") || option.is("EDIT") || option.is("LINE") ||
+          option.is("PAGE") || option.is("STRING"))
+        return error("the option " + option.text +
+                     " of PUT is not supported yet");
+      break; // reported below, probably a missing semicolon
+    }
+    if (repeated)
+      return error(option.text + " is given twice");
+    advance();
+    if (!(option.is("FILE")   ? putFile(put)
+          : option.is("SKIP") ? putSkip(put)
+                              : putList(put)))
+      return false;
+    any = true;
+  }
+  if (!any)
+    return error("expected FILE, SKIP or LIST after PUT");
+  if (!put.skip && put.items.empty())
+    return error("this PUT statement needs SKIP or LIST");
+  procedure.body.push_back(std::move(put));
+  return endOfStatement("PUT");
+}
+
+bool Parser::putFile(Put &put) {
+  if (!expect('(', "after FILE"))
+    return false;
+  if (token().kind != Token::Identifier)
+    return error("expected the name of a file");
+  put.file = Name{token().begin, token().text};
+  advance();
+  return expect(')', "after the name of the file");
+}
+
+bool Parser::putSkip(Put &put) {
+  put.skip = 1;
+  if (!accept('('))
+    return true;
+  if (token().kind != Token::Number || !token(1).is(')'))
+    return error("only a whole number is supported in SKIP so far");
+  unsigned lines;
+  if (StringRef(token().text).getAsInteger(10, lines) || lines > 32767)
+    return error("SKIP can move at most 32767 lines");
+  if (lines == 0)
+    return error("SKIP(0), printing over the same line, is not supported yet");
+  put.skip = lines;
+  advance();
+  return accept(')');
+}
+
+bool Parser::putList(Put &put) {
+  if (!expect('(', "after LIST"))
+    return false;
+  do {
+    if (!constant(put.items.emplace_back()))
+      return false;
+  } while (accept(','));
+  return expect(')', "or ',' after a list item");
+}
+
 // Reports the statement at the current position.
 bool Parser::unsupported() {
   const Token &first = token();
@@ -191,8 +272,12 @@ bool Parser::body(Procedure &procedure) {
     }
 
     size_t begin = pos;
-    if (first.is("DISPLAY") && !isAssignment() && !token(1).is(':')) {
+    bool keyword = !isAssignment() && !token(1).is(':');
+    if (keyword && first.is("DISPLAY")) {
       if (!display(procedure))
+        skipStatement();
+    } else if (keyword && first.is("PUT")) {
+      if (!put(procedure))
         skipStatement();
     } else {
       unsupported();

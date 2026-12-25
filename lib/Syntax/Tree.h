@@ -3,6 +3,7 @@
 
 #include "Basic/Source.h"
 #include "llvm/Support/raw_ostream.h"
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -26,7 +27,15 @@ struct Display {
   Constant message;
 };
 
-using Statement = std::variant<Display>;
+// PUT FILE(file) SKIP(lines) LIST(items); where each part is optional.
+struct Put {
+  Loc loc;
+  std::optional<Name> file;
+  std::optional<unsigned> skip; // SKIP alone means SKIP(1)
+  std::vector<Constant> items;
+};
+
+using Statement = std::variant<Display, Put>;
 
 // name: PROCEDURE OPTIONS(MAIN); ... END;
 struct Procedure {

@@ -2,9 +2,9 @@
 PL/I has no reserved words.
 RUN: plang %s -dump-typed | FileCheck %s
 
-CHECK: program DISPLAY
+CHECK: program PUT
 CHECK: char(1) 'X'
 */
-display: proc options(main);
-  display('X');
-end display;
+put: proc options(main);
+  put list('X');
+end put;

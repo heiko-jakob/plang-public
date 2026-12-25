@@ -41,6 +41,12 @@ One main procedure with these statements:
 | Statement | Notes |
 |---|---|
 | `DISPLAY('text');` | At most 126 characters, as in PL/I (F) |
+| `PUT SKIP(n) LIST('text', ...);` | Writes to SYSPRINT, also named by `FILE(SYSPRINT)`. `SKIP` or `LIST` can be left out |
+
+`PUT` follows the layout rules of PL/I (F): lines of 120 characters, and list
+items at positions 1, 25, 49, 73 and 97. `SKIP` ends the current line, so a
+program that starts with it writes an empty line first. Pages are not supported
+yet.
 
 Everything else is reported as not supported yet.
 
