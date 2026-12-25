@@ -1,0 +1,10 @@
+/* An empty bit string in IF. It has no bit that is 1, so the result
+   of PL/I (F) is a surprise. */
+IFEMPTY: PROCEDURE OPTIONS(MAIN);
+  DECLARE V BIT(4) VARYING;
+  IF ''B THEN PUT LIST('CONSTANT TRUE');
+  ELSE PUT LIST('CONSTANT FALSE');
+  V = ''B;
+  IF V THEN PUT LIST('VARIABLE TRUE');
+  ELSE PUT LIST('VARIABLE FALSE');
+END IFEMPTY;

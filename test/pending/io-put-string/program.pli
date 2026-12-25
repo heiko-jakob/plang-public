@@ -5,6 +5,7 @@ STRIO: PROCEDURE OPTIONS(MAIN);
   PUT LIST('*' || S || '*');
   GET STRING(S) EDIT(I, C, J) (F(4), A(4), F(2));
   PUT SKIP LIST(I, '*' || C || '*', J);
-  GET STRING('17, 4') LIST(I, J);
+  S = '17, 4';
+  GET STRING(S) LIST(I, J);
   PUT SKIP LIST(I, J);
 END STRIO;

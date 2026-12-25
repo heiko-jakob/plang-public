@@ -4,6 +4,10 @@ The folder `reference` of a test holds what its program writes when IBM's PL/I (
 compiles and runs it on MVS 3.8j. `expected` holds what Plang has to write. They
 should be the same; the table below names every difference.
 
+Programs that Plang cannot compile yet are in `test/pending`. They have a `reference`
+but no `expected`, and the automatic tests leave them out. When Plang learns what a
+program needs, move its folder to `test/run` and add `expected`.
+
 `scripts/check-reference.sh` compares the two. It needs no MVS, and fails if a
 difference is missing in the table, or if the table names one that is gone.
 
@@ -48,6 +52,10 @@ scripts/record-reference.sh            # all tests
 scripts/record-reference.sh put hello  # some tests
 ```
 
+Besides `program.pli`, a test can hold `sysin`, the input for `GET`, and
+`include/NAME.pli`, the texts for `%INCLUDE`. Files have to be declared with `FILE
+STREAM` or `FILE RECORD`, in this order, so that the script finds them.
+
 The jobs and listings stay in `build/reference`. Do not commit them.
 
 The programs are changed on the way to MVS, because PL/I (F) reads 80-column cards
@@ -59,8 +67,11 @@ The output is changed on the way back:
 
 - The first character of each printed line tells the printer how to move the paper.
   It becomes empty lines, or a form feed for a new page. The new page at the very
-  start of a file is left out.
+  start of a file is left out. `SKIP(0)`, which prints over the same line, becomes a
+  carriage return.
 - Blanks at the end of a line are removed. PL/I (F) writes one after each list item,
   and fills short lines with blanks.
 - `console` holds the messages of `DISPLAY` without the `+` that MVS puts first.
 - A file that the program never opened is left out.
+- `exit` holds the return code of the program, if it is not 0. PL/I (F) adds 1000
+  for `STOP` and 2000 for an error, which does not fit into an exit code on Linux.
