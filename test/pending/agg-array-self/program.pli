@@ -1,0 +1,7 @@
+/* An array assignment works element by element, so an element that
+   has changed counts with its new value. */
+ARRSELF: PROCEDURE OPTIONS(MAIN);
+  DECLARE A(4) FIXED BINARY INIT(2, 4, 6, 8);
+  A = A * A(1);
+  PUT LIST(A);
+END ARRSELF;

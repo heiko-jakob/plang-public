@@ -1,0 +1,11 @@
+/* SUM, PROD, ANY, ALL and POLY. */
+ARRBLT: PROCEDURE OPTIONS(MAIN);
+  DECLARE A(4) FIXED BINARY INIT(1, 2, 3, 4),
+          B(3) BIT(2) INIT('10'B, '11'B, '10'B),
+          (S, P) FIXED BINARY(31);
+  S = SUM(A);
+  P = PROD(A);
+  PUT LIST(S, P, ANY(B), ALL(B));
+  S = POLY(A, 2);
+  PUT LIST(S);
+END ARRBLT;

@@ -1,0 +1,8 @@
+/* PUT EDIT with the formats F and P. */
+EDITF: PROCEDURE OPTIONS(MAIN);
+  DECLARE D FIXED DECIMAL(7,3) INIT(123.456), I FIXED BINARY INIT(-42);
+  PUT EDIT(D, D, D, D) (F(10), F(10,1), F(10,3), F(10,5));
+  PUT SKIP EDIT(I, 0, 0.5, -0.5) (F(6), F(6), F(6,2), F(6,2));
+  PUT SKIP EDIT(D, D) (F(10,1,2), F(12,2,-1));
+  PUT SKIP EDIT(I, D) (P'---9', X(2), P'ZZZ9V.99');
+END EDITF;

@@ -1,0 +1,14 @@
+/* ERROR follows after a condition whose standard action it is. ONCODE
+   tells the cause. */
+ONERR: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY, C CHARACTER(3) INIT('ABC'), ONCODE BUILTIN;
+  ON ERROR BEGIN;
+    ON ERROR SYSTEM;
+    PUT SKIP LIST('ERROR', ONCODE);
+    GO TO NEXT;
+  END;
+  SIGNAL ERROR;
+  PUT LIST('NEVER');
+NEXT:
+  PUT SKIP LIST('END');
+END ONERR;

@@ -1,0 +1,16 @@
+/* Structures, and names that need a qualification. */
+STRUCT: PROCEDURE OPTIONS(MAIN);
+  DECLARE 1 PERSON,
+            2 NAME,
+              3 FIRST CHARACTER(6) INIT('ADA'),
+              3 LAST CHARACTER(8) INIT('LOVELACE'),
+            2 AGE FIXED BINARY INIT(36),
+          1 PET,
+            2 NAME CHARACTER(4) INIT('REX'),
+            2 AGE FIXED BINARY;
+  PET.AGE = 7;
+  PUT LIST(FIRST, PERSON.NAME.LAST, PERSON.AGE, PET.NAME, PET.AGE);
+  PUT SKIP LIST(PERSON);
+  PERSON.FIRST = PET.NAME;
+  PUT SKIP LIST(PERSON.NAME);
+END STRUCT;

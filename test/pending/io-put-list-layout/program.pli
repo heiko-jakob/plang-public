@@ -1,0 +1,10 @@
+/* PUT LIST with numbers and strings: numbers are filled with blanks.
+   */
+PUTLAY: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY INIT(5), D FIXED DECIMAL(5,2) INIT(-1.5),
+          A(6) FIXED BINARY INIT(1, 2, 3, 4, 5, 6);
+  PUT LIST(I, 'TEXT', D, '101'B, -I);
+  PUT SKIP LIST(A);
+  PUT SKIP LIST((I DO I = 1 TO 3), 'END');
+  PUT SKIP LIST(((I * J DO I = 1 TO 2) DO J = 1 TO 2));
+END PUTLAY;

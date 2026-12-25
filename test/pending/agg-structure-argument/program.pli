@@ -1,0 +1,14 @@
+/* Structures and arrays as arguments. */
+STRARG: PROCEDURE OPTIONS(MAIN);
+  DECLARE 1 P, 2 X FIXED BINARY INIT(1), 2 C CHARACTER(3) INIT('ABC'),
+          A(3) FIXED BINARY INIT(1, 2, 3);
+  CALL MOVE(P, A);
+  PUT LIST(P);
+  PUT SKIP LIST(A);
+MOVE: PROCEDURE(Q, B);
+    DECLARE 1 Q, 2 X FIXED BINARY, 2 C CHARACTER(3), B(3) FIXED BINARY;
+    Q.X = Q.X + 1;
+    Q.C = 'XYZ';
+    B(2) = 20;
+  END MOVE;
+END STRARG;

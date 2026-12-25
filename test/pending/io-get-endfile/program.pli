@@ -1,0 +1,12 @@
+/* Reading to the end of the input, with ENDFILE. */
+GETEND: PROCEDURE OPTIONS(MAIN);
+  DECLARE (N, S INIT(0), K INIT(0)) FIXED BINARY;
+  ON ENDFILE(SYSIN) GO TO DONE;
+LOOP:
+  GET LIST(N);
+  S = S + N;
+  K = K + 1;
+  GO TO LOOP;
+DONE:
+  PUT LIST(K, S);
+END GETEND;

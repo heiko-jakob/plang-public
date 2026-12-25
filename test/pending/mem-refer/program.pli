@@ -1,0 +1,12 @@
+/* REFER keeps the size of an array in the structure itself. */
+REFERS: PROCEDURE OPTIONS(MAIN);
+  DECLARE 1 T BASED(P), 2 N FIXED BINARY, 2 A(M REFER(N)) FIXED BINARY,
+          M FIXED BINARY, P POINTER;
+  M = 3;
+  ALLOCATE T;
+  M = 99;
+  PUT LIST(N, HBOUND(T.A, 1));
+  T.A = 4;
+  PUT SKIP LIST(SUM(T.A));
+  FREE T;
+END REFERS;

@@ -1,0 +1,15 @@
+/* GET LIST reads values that are separated by blanks or commas. */
+GETLST: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I, J, K) FIXED BINARY, D FIXED DECIMAL(5,2),
+          C CHARACTER(12),
+          B BIT(4);
+  GET LIST(I, J, D);
+  PUT LIST(I, J, D);
+  GET LIST(C, B);
+  PUT SKIP LIST(C, B);
+  K = 99;
+  GET LIST(I, K, J);
+  PUT SKIP LIST(I, K, J);
+  GET SKIP LIST(I);
+  PUT SKIP LIST(I);
+END GETLST;

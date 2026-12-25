@@ -1,0 +1,6 @@
+/* COPY writes the input to SYSPRINT as well. */
+GETCPY: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I, J) FIXED BINARY;
+  GET LIST(I, J) COPY;
+  PUT SKIP LIST(I + J);
+END GETCPY;

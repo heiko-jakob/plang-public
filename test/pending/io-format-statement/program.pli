@@ -1,0 +1,8 @@
+/* A FORMAT statement, used through R. */
+FORMATS: PROCEDURE OPTIONS(MAIN);
+  DECLARE I FIXED BINARY;
+F1: FORMAT(F(3), X(1), A);
+  DO I = 1 TO 2;
+    PUT SKIP EDIT(I, 'ITEM') (R(F1));
+  END;
+END FORMATS;

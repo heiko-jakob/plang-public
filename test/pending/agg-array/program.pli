@@ -1,0 +1,13 @@
+/* Arrays with bounds, and assignment to single elements. */
+ARRAYS: PROCEDURE OPTIONS(MAIN);
+  DECLARE A(5) FIXED BINARY, B(-1:1) FIXED BINARY, I FIXED BINARY;
+  DO I = 1 TO 5;
+    A(I) = I * I;
+  END;
+  PUT LIST(A(1), A(5), A(A(2)));
+  DO I = -1 TO 1;
+    B(I) = I * 10;
+  END;
+  PUT SKIP LIST(B(-1), B(0), B(1));
+  PUT SKIP LIST(A);
+END ARRAYS;

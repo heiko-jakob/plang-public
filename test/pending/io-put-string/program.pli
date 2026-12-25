@@ -1,0 +1,10 @@
+/* PUT STRING and GET STRING work in memory. */
+STRIO: PROCEDURE OPTIONS(MAIN);
+  DECLARE S CHARACTER(20), (I, J) FIXED BINARY, C CHARACTER(5);
+  PUT STRING(S) EDIT(12, 'AB', 3) (F(4), A(4), F(2));
+  PUT LIST('*' || S || '*');
+  GET STRING(S) EDIT(I, C, J) (F(4), A(4), F(2));
+  PUT SKIP LIST(I, '*' || C || '*', J);
+  GET STRING('17, 4') LIST(I, J);
+  PUT SKIP LIST(I, J);
+END STRIO;

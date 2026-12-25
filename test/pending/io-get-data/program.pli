@@ -1,0 +1,10 @@
+/* GET DATA reads assignments up to a semicolon. */
+GETDAT: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I INIT(1), J INIT(2)) FIXED BINARY, C CHARACTER(5),
+          A(3) FIXED BINARY INIT(0, 0, 0);
+  GET DATA(I, J, C, A);
+  PUT LIST(I, J, C);
+  PUT SKIP LIST(A);
+  GET DATA;
+  PUT SKIP LIST(I, J, C);
+END GETDAT;

@@ -1,0 +1,5 @@
+/* FINISH is raised at the end of the program. */
+ONFIN: PROCEDURE OPTIONS(MAIN);
+  ON FINISH PUT SKIP LIST('FINISH');
+  PUT LIST('BODY');
+END ONFIN;

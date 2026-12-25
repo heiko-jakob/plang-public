@@ -1,0 +1,12 @@
+/* GET EDIT reads fields by position. */
+GETEDT: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I, J) FIXED BINARY, D FIXED DECIMAL(5,2),
+          E FIXED DECIMAL(5,2),
+          C CHARACTER(4), B BIT(3);
+  GET EDIT(I, J, C) (F(3), F(3), A(4));
+  PUT LIST(I, J, C);
+  GET SKIP EDIT(D, E) (F(5,2), X(1), F(6,2));
+  PUT SKIP LIST(D, E);
+  GET EDIT(B, C) (COLUMN(15), B(3), COLUMN(20), A(4));
+  PUT SKIP LIST(B, C);
+END GETEDT;

@@ -1,0 +1,12 @@
+/* Arrays with several dimensions are stored and written row by row.
+   */
+ARRDIM: PROCEDURE OPTIONS(MAIN);
+  DECLARE T(2,3) FIXED BINARY, (I, J) FIXED BINARY;
+  DO I = 1 TO 2;
+    DO J = 1 TO 3;
+      T(I,J) = I * 10 + J;
+    END;
+  END;
+  PUT LIST(T);
+  PUT SKIP LIST(T(2,1), LBOUND(T, 1), HBOUND(T, 2), DIM(T, 2));
+END ARRDIM;

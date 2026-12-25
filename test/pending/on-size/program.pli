@@ -1,0 +1,12 @@
+/* SIZE is only raised where a prefix turns it on. */
+ONSIZE: PROCEDURE OPTIONS(MAIN);
+  DECLARE D FIXED DECIMAL(3) INIT(0), I FIXED BINARY(31) INIT(12345);
+  ON SIZE BEGIN;
+    PUT LIST('SIZE');
+    GO TO DONE;
+  END;
+(SIZE): D = I;
+  PUT LIST('NEVER');
+DONE:
+  PUT LIST('END');
+END ONSIZE;

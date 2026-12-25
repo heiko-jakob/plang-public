@@ -1,0 +1,10 @@
+/* A sign in the same position as a digit. */
+PICOVER: PROCEDURE OPTIONS(MAIN);
+  DECLARE A PICTURE'99T', C CHARACTER(3);
+  A = -123;
+  C = A;
+  PUT LIST(C, A + 0);
+  A = 123;
+  C = A;
+  PUT LIST(C, A + 0);
+END PICOVER;
