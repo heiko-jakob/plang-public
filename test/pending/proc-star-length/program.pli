@@ -1,0 +1,18 @@
+/* The length that CHARACTER(*) gets from varying texts and expressions. */
+STARLEN: PROCEDURE OPTIONS(MAIN);
+  DECLARE V CHARACTER(10) VARYING INIT('ABCD'), C CHARACTER(6) INIT('XY'),
+          I FIXED BINARY INIT(2),
+          SHOW ENTRY(CHARACTER(*));
+  CALL SHOW(V);
+  CALL SHOW(V || 'E');
+  CALL SHOW(SUBSTR(V, 2));
+  CALL SHOW(SUBSTR(V, 2, 2));
+  CALL SHOW(SUBSTR(V, I, I));
+  CALL SHOW(SUBSTR(C, I));
+  CALL SHOW(C || 'E');
+  CALL SHOW(I);
+SHOW: PROCEDURE(S);
+    DECLARE S CHARACTER(*);
+    PUT SKIP LIST(LENGTH(S), '(' || S || ')');
+  END SHOW;
+END STARLEN;
