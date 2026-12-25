@@ -57,7 +57,8 @@ int64_t plang_goto_label();
 [[noreturn]] void plang_stop();
 
 // Raises a condition, such as ZERODIVIDE. Without ON-units, which are not
-// supported yet, this ends the program. "where" is the source file and line, or null.
+// supported yet, this ends the program. "where" is the source file and line, or
+// null.
 [[noreturn]] void plang_raise(const char *condition, const char *where);
 }
 

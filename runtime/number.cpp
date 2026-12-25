@@ -27,7 +27,8 @@ void plang_fixed_text(char *text, int64_t length, int64_t value,
     snprintf(number, sizeof number, "%s%llu", sign, size);
   } else if (scale > 0 && scale <= precision) {
     // At least one digit stands before the point.
-    snprintf(digits, sizeof digits, "%0*llu", static_cast<int>(scale + 1), size);
+    snprintf(digits, sizeof digits, "%0*llu", static_cast<int>(scale + 1),
+             size);
     int before = static_cast<int>(strlen(digits) - scale);
     snprintf(number, sizeof number, "%s%.*s.%s", sign, before, digits,
              digits + before);

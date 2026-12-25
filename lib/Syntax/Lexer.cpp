@@ -62,7 +62,7 @@ void Lexer::string() {
     char c = at(pos);
     if (pos >= text.size() || c == '\n' || c == '\r') {
       error(begin, "this constant is not closed with a quote on "
-                               "the same line");
+                   "the same line");
       break;
     }
     ++pos;
@@ -99,10 +99,11 @@ void Lexer::number() {
   if (llvm::toUpper(at(pos)) == 'B')
     ++pos;
   if (isNameCharacter(at(pos))) {
-    bool complex = llvm::toUpper(at(pos)) == 'I' && !isNameCharacter(at(pos + 1));
+    bool complex =
+        llvm::toUpper(at(pos)) == 'I' && !isNameCharacter(at(pos + 1));
     error(pos, complex ? "complex numbers are not supported yet"
-                                   : "a number cannot be followed directly by a "
-                                     "letter");
+                       : "a number cannot be followed directly by a "
+                         "letter");
     while (isNameCharacter(at(pos)))
       ++pos;
   }
