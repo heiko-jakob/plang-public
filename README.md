@@ -2,8 +2,17 @@
 
 A PL/I compiler for Linux on x86_64, arm64 and s390x, built on LLVM.
 
-Plang starts with the language of IBM's PL/I (F) compiler. The first milestone
-is a Hello World program.
+Plang starts with the language of IBM's PL/I (F) compiler. So far it compiles
+Hello World:
+
+```
+hello: proc options(main);
+         dcl outfile file stream output print;
+         display('Hello CONSOLE!');
+         put skip list('Hello SYSPRINT!');
+         put file(outfile) skip list('Hello FILE!');
+  end hello;
+```
 
 ## Building
 
@@ -41,7 +50,8 @@ One main procedure with these statements:
 | Statement | Notes |
 |---|---|
 | `DISPLAY('text');` | At most 126 characters, as in PL/I (F) |
-| `PUT SKIP(n) LIST('text', ...);` | Writes to SYSPRINT, also named by `FILE(SYSPRINT)`. `SKIP` or `LIST` can be left out |
+| `DECLARE name FILE STREAM OUTPUT PRINT;` | Declares one or more files. `DCL` is the short form |
+| `PUT FILE(name) SKIP(n) LIST('text', ...);` | Writes to a file, or to SYSPRINT without `FILE`. `SKIP` or `LIST` can be left out |
 
 `PUT` follows the layout rules of PL/I (F): lines of 120 characters, and list
 items at positions 1, 25, 49, 73 and 97. `SKIP` ends the current line, so a
@@ -75,7 +85,8 @@ Everything else is reported as not supported yet.
 
 A variable named `DD_` and the file name chooses another path, like a DD
 statement on MVS: `DD_OUTFILE=/tmp/hello.txt ./hello`. This works for SYSPRINT
-too. An existing file is replaced.
+too. An existing file is replaced. As on MVS, only the first 8 characters of a
+file name count here: the file `CUSTOMERLIST` uses `DD_CUSTOMER`.
 
 ## Licence
 

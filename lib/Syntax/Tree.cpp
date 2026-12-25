@@ -9,6 +9,16 @@ public:
   Dumper(const Source &source, llvm::raw_ostream &out)
       : source(source), out(out) {}
 
+  void operator()(const Declare &declare) {
+    out << "  declare" << at(declare.loc) << '\n';
+    for (const Declare::Item &item : declare.items) {
+      out << "    " << item.name.text << at(item.name.loc);
+      for (const Name &attribute : item.attributes)
+        out << ' ' << attribute.text;
+      out << '\n';
+    }
+  }
+
   void operator()(const Display &display) {
     out << "  display" << at(display.loc) << '\n';
     constant(display.message);

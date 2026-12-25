@@ -35,7 +35,7 @@ public:
 private:
   // Creates a PlangFile, see runtime/runtime.h.
   GlobalVariable *file(const typed::File &file) {
-    Constant *name = builder.CreateGlobalString(file.name, "name", 0, &module);
+    Constant *name = builder.CreateGlobalString(file.ddname, "ddname", 0, &module);
     Constant *closed = ConstantPointerNull::get(pointer);
     Constant *value = ConstantStruct::getAnon({name, closed});
     return new GlobalVariable(module, value->getType(), /*isConstant=*/false,

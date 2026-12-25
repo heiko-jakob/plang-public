@@ -35,7 +35,17 @@ struct Put {
   std::vector<Constant> items;
 };
 
-using Statement = std::variant<Display, Put>;
+// DECLARE name attributes, name attributes, ...;
+struct Declare {
+  struct Item {
+    Name name;
+    std::vector<Name> attributes; // checked by the parser, in any order
+  };
+  Loc loc;
+  std::vector<Item> items;
+};
+
+using Statement = std::variant<Declare, Display, Put>;
 
 // name: PROCEDURE OPTIONS(MAIN); ... END;
 struct Procedure {

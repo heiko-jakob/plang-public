@@ -1,0 +1,9 @@
+/*
+RUN: plang %s -dump-typed 2>&1 | FileCheck %s
+CHECK: :[[#@LINE+5]]:12: warning: the files CUSTOMER1 and CUSTOMER2 are both known as CUSTOMER, so they overwrite each other
+*/
+hello: proc options(main);
+  dcl customer1 file print, customer2 file print;
+  put file(customer1) list('A');
+  put file(customer2) list('B');
+end hello;

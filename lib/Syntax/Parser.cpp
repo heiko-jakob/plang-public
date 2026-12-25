@@ -9,12 +9,36 @@ using llvm::StringRef;
 // Statements of PL/I (F) that Plang does not know yet, for better messages.
 static bool isLaterStatement(StringRef name) {
   static const llvm::StringSet<> names = {
-      "ALLOCATE", "BEGIN",   "CALL",    "CLOSE", "DCL",    "DECLARE",
-      "DELAY",    "DELETE",  "DO",      "ENTRY", "EXIT",   "FORMAT",
+      "ALLOCATE", "BEGIN",   "CALL",    "CLOSE", "DELAY",    "DELETE",  "DO",      "ENTRY", "EXIT",   "FORMAT",
       "FREE",     "GET",     "GO",      "GOTO",  "IF",     "LOCATE",
       "ON",       "OPEN",    "PROC",    "PROCEDURE", "READ",
       "RETURN",   "REVERT",  "REWRITE", "SIGNAL", "STOP",  "UNLOCK",
       "WAIT",     "WRITE"};
+  return names.contains(name);
+}
+
+static bool isFileAttribute(StringRef name) {
+  return name == "FILE" || name == "STREAM" || name == "OUTPUT" ||
+         name == "PRINT";
+}
+
+// Attributes of PL/I (F) that Plang does not know yet.
+static bool isLaterAttribute(StringRef name) {
+  static const llvm::StringSet<> names = {
+      "ALIGNED",  "AREA",       "AUTOMATIC", "AUTO",        "BACKWARDS",
+      "BASED",    "BINARY",     "BIN",       "BIT",         "BUFFERED",
+      "BUILTIN",  "CELL",       "CHARACTER", "CHAR",        "COMPLEX",
+      "CPLX",     "CONTROLLED", "CTL",       "DECIMAL",     "DEC",
+      "DEFINED",  "DEF",        "DIRECT",    "ENTRY",       "ENVIRONMENT",
+      "ENV",      "EVENT",      "EXCLUSIVE", "EXTERNAL",    "EXT",
+      "FIXED",    "FLOAT",      "GENERIC",   "INITIAL",     "INIT",
+      "INPUT",    "INTERNAL",   "INT",       "IRREDUCIBLE", "KEYED",
+      "LABEL",    "LIKE",       "OFFSET",    "PACKED",      "PICTURE",
+      "PIC",      "POINTER",    "PTR",       "POSITION",    "POS",
+      "REAL",     "RECORD",     "REDUCIBLE", "RETURNS",     "SECONDARY",
+      "SEQUENTIAL", "SETS",     "STATIC",    "TASK",        "TRANSIENT",
+      "UNALIGNED", "UNBUFFERED", "UPDATE",   "USES",        "VARYING",
+      "VAR"};
   return names.contains(name);
 }
 
@@ -30,6 +54,7 @@ private:
   // Every parse function returns false after reporting an error.
   bool procedureHeader(Procedure &procedure);
   bool body(Procedure &procedure);
+  bool declare(Procedure &procedure);
   bool display(Procedure &procedure);
   bool put(Procedure &procedure);
   bool putFile(Put &put);
@@ -112,6 +137,34 @@ bool Parser::constant(Constant &constant) {
   if (token().kind == Token::Identifier && token().begin == end)
     return error("bit constants are not supported yet");
   return true;
+}
+
+bool Parser::declare(Procedure &procedure) {
+  Declare declare;
+  declare.loc = token().begin;
+  advance();
+  do {
+    if (token().is('('))
+      return error("declaring several names in parentheses is not supported "
+                   "yet");
+    if (token().kind == Token::Number)
+      return error("structures are not supported yet");
+    if (token().kind != Token::Identifier)
+      return error("expected a name to declare");
+    Declare::Item &item = declare.items.emplace_back();
+    item.name = {token().begin, token().text};
+    advance();
+    if (token().is('('))
+      return error("arrays are not supported yet");
+    while (token().kind == Token::Identifier && isFileAttribute(token().text)) {
+      item.attributes.push_back({token().begin, token().text});
+      advance();
+    }
+    if (token().kind == Token::Identifier && isLaterAttribute(token().text))
+      return error("the attribute " + token().text + " is not supported yet");
+  } while (accept(','));
+  procedure.body.push_back(std::move(declare));
+  return endOfStatement("DECLARE");
 }
 
 bool Parser::display(Procedure &procedure) {
@@ -273,7 +326,10 @@ bool Parser::body(Procedure &procedure) {
 
     size_t begin = pos;
     bool keyword = !isAssignment() && !token(1).is(':');
-    if (keyword && first.is("DISPLAY")) {
+    if (keyword && (first.is("DECLARE") || first.is("DCL"))) {
+      if (!declare(procedure))
+        skipStatement();
+    } else if (keyword && first.is("DISPLAY")) {
       if (!display(procedure))
         skipStatement();
     } else if (keyword && first.is("PUT")) {

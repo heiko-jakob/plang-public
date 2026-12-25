@@ -13,20 +13,15 @@ rm -rf "$out"
 mkdir -p "$out"
 cp scripts/run-tests.sh "$out"
 cp -r test/run "$out/tests"
-# compile SOURCE_FOLDER TARGET PROGRAM [LINKER]
+# compile SOURCE_FOLDER TARGET PROGRAM LINKER
 compile() {
-  if [ -f "$1/program.pli" ]; then
-    "$build/bin/plang" "$1/program.pli" --target=$2-linux-gnu --linker="${4:-clang}" -o "$3"
-  else
-    "${CXX:-clang++}" --target=$2-linux-gnu -std=c++20 -Wall -Werror -Iruntime \
-      "$1/program.cpp" "$build/lib/plang/$2-linux-gnu/libplang.a" -o "$3"
-  fi
+  "$build/bin/plang" "$1/program.pli" --target=$2-linux-gnu --linker="$4" -o "$3"
 }
 
 for target in x86_64 aarch64 s390x; do
   mkdir "$out/$target"
   for test in test/run/*/; do
-    compile "$test" $target "$out/$target/$(basename "$test")"
+    compile "$test" $target "$out/$target/$(basename "$test")" clang
   done
 done
 

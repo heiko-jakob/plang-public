@@ -6,7 +6,7 @@
 # again as aarch64-gcc and s390x-gcc, linked with GCC.
 #
 # Each test is a folder in test/run:
-#   program.*        the source
+#   program.pli      the source
 #   env              optional: variables for the program, one NAME=VALUE per line
 #   expected/        everything the program has to write, compared exactly:
 #     sysprint         standard output, if any

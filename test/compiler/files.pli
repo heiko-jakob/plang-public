@@ -1,0 +1,31 @@
+/*
+Files may be declared after their first use, and only used files are created.
+RUN: plang %s -dump-ast | FileCheck %s --check-prefix=AST
+RUN: plang %s -dump-typed | FileCheck %s --check-prefix=TYPED --strict-whitespace
+RUN: plang %s -emit-llvm -o - | FileCheck %s --check-prefix=IR
+
+AST: declare
+AST-NEXT: OUTFILE <{{.*}}> FILE STREAM OUTPUT PRINT
+AST-NEXT: UNUSED <{{.*}}> PRINT
+AST-NEXT: CUSTOMERLIST <{{.*}}> PRINT FILE
+
+TYPED:       program HELLO
+TYPED-NEXT:    file CUSTOMERLIST print dd CUSTOMER
+TYPED-NEXT:    file SYSPRINT print dd SYSPRINT
+TYPED-NEXT:    file OUTFILE print dd OUTFILE
+TYPED-NEXT:    put CUSTOMERLIST list char(1) 'A'
+TYPED-NEXT:    put SYSPRINT list char(1) 'B'
+TYPED-NEXT:    put OUTFILE list char(1) 'C'
+TYPED-NEXT:    put CUSTOMERLIST skip 1
+
+IR: @[[NAME:.*]] = private unnamed_addr constant [9 x i8] c"CUSTOMER\00"
+IR: @file.CUSTOMERLIST = internal global { ptr, ptr } { ptr @[[NAME]], ptr null }
+*/
+hello: proc options(main);
+  put file(customerlist) list('A');
+  put list('B');
+  dcl outfile file stream output print, unused print, customerlist print file;
+  declare sysprint file;
+  put file(outfile) list('C');
+  put file(customerlist) skip;
+end hello;

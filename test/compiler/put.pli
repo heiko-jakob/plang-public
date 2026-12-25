@@ -14,7 +14,7 @@ AST-NEXT:      constant 'two'
 AST-NEXT:      constant 'three'
 
 TYPED:       program HELLO
-TYPED-NEXT:    file SYSPRINT print
+TYPED-NEXT:    file SYSPRINT print dd SYSPRINT
 TYPED-NEXT:    put SYSPRINT skip 1
 TYPED-NEXT:    put SYSPRINT list char(3) 'one'
 TYPED-NEXT:    put SYSPRINT skip 3

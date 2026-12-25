@@ -17,6 +17,7 @@ struct Display {
 // A file the program uses. All are print files so far.
 struct File {
   std::string name;
+  std::string ddname; // the name on MVS, and in the variable DD_NAME
 };
 
 // Ends the current line of a file and leaves lines - 1 empty ones.

@@ -1,6 +1,6 @@
 /*
 RUN: not plang %s 2>&1 | FileCheck %s
-CHECK: :[[#@LINE+3]]:12: error: the file OUTFILE is not declared
+CHECK: :[[#@LINE+3]]:12: error: the file OUTFILE is not declared; add DECLARE OUTFILE FILE STREAM OUTPUT PRINT;
 */
 hello: proc options(main);
   put file(outfile) list('text');

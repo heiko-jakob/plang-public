@@ -1,0 +1,4 @@
+hello: proc options(main);
+         dcl outfile file stream output print;
+         put file(outfile) skip list('Hello FILE!');
+  end hello;

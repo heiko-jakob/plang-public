@@ -32,7 +32,7 @@ struct Dumper {
 void typed::dump(const Program &program, llvm::raw_ostream &out) {
   out << "program " << program.name << '\n';
   for (const File &file : program.files)
-    out << "  file " << file.name << " print\n";
+    out << "  file " << file.name << " print dd " << file.ddname << '\n';
   for (const Action &action : program.actions)
     std::visit(Dumper{program, out}, action);
 }
