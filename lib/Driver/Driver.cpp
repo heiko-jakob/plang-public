@@ -85,11 +85,6 @@ static Error run(const Options &options) {
   if (!buffer)
     return fileError("cannot read", options.input, buffer.getError());
 
-  std::string output = outputPath(options);
-  if (output != "-" && sys::fs::equivalent(output, options.input))
-    return createStringError("the output would replace the source file '" +
-                             options.input + "'; choose a name with -o");
-
   Source source(options.input, (*buffer)->getBuffer().str());
   Diagnostics diagnostics(source, errs());
   // Errors in the source are already reported, so only the exit code is left.
@@ -101,6 +96,13 @@ static Error run(const Options &options) {
       tokenizeAll(source, options.includeFolders, diagnostics);
   if (diagnostics.hasErrors())
     return failed();
+
+  std::string output = outputPath(options);
+  for (const auto &file : source.all())
+    if (output != "-" && sys::fs::equivalent(output, file->name()))
+      return createStringError("the output would replace the source file '" +
+                               file->name() + "'; choose a name with -o");
+
   auto procedure = parse(tokens, diagnostics);
   if (!procedure || diagnostics.hasErrors())
     return failed();
