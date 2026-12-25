@@ -28,6 +28,10 @@ static cl::opt<std::string>
            cl::desc("x86_64-linux-gnu, aarch64-linux-gnu or s390x-linux-gnu; "
                     "the default is this machine"),
            cl::cat(category));
+static cl::list<std::string>
+    includeFolders("I", cl::Prefix, cl::value_desc("folder"),
+                   cl::desc("Where to look for the texts of %INCLUDE"),
+                   cl::cat(category));
 static cl::opt<std::string>
     linker("linker", cl::value_desc("program"), cl::init("clang"),
            cl::desc("The C compiler to link with, such as gcc or "
@@ -54,6 +58,7 @@ int main(int argc, char **argv) {
   options.kind = kind;
   options.target = target;
   options.linker = linker;
+  options.includeFolders = includeFolders;
   options.runtimeDirectory = runtime.str().str();
   return plang::compile(options);
 }

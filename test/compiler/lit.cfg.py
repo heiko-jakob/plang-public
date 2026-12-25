@@ -8,6 +8,7 @@ import lit.formats
 config.name = "plang"
 config.test_format = lit.formats.ShTest(execute_external=False)
 config.suffixes = [".pli"]
+config.excludes = ["include"]  # texts for %INCLUDE
 config.test_source_root = os.path.dirname(__file__)
 
 root = os.path.dirname(os.path.dirname(config.test_source_root))

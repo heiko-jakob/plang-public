@@ -1,0 +1,14 @@
+/*
+Errors name the included file.
+RUN: not plang %s -I %S/include 2>&1 | FileCheck %s
+
+CHECK: include/wrong.pli:2:12: error: expected a value
+CHECK-NEXT: {{^}}  j = 'x' +;
+CHECK-NEXT: {{^}}           ^
+CHECK: errors-in-include.pli:[[#@LINE+5]]:10: error: expected a value
+*/
+main: proc options(main);
+  %include decls;
+  %include wrong;
+  i = 1 +;
+end main;

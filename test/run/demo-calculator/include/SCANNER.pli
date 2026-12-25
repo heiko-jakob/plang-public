@@ -1,0 +1,24 @@
+    /* The next character that is not a blank, or an empty text */
+NEXT: PROCEDURE RETURNS(CHARACTER(1) VARYING);
+      DO WHILE(PLACE <= LENGTH(LINE));
+        IF SUBSTR(LINE, PLACE, 1) ¬= ' ' THEN
+          RETURN(SUBSTR(LINE, PLACE, 1));
+        PLACE = PLACE + 1;
+      END;
+      RETURN('');
+    END NEXT;
+
+    /* Moves behind the symbol and returns 1 if it comes next. */
+ACCEPTS: PROCEDURE(SYMBOL) RETURNS(FIXED BINARY);
+      DECLARE SYMBOL CHARACTER(*);
+      IF NEXT = '' THEN RETURN(0);
+      IF INDEX(SUBSTR(LINE, PLACE), SYMBOL) ¬= 1 THEN RETURN(0);
+      PLACE = PLACE + LENGTH(SYMBOL);
+      RETURN(1);
+    END ACCEPTS;
+
+FAIL: PROCEDURE(REASON);
+      DECLARE REASON CHARACTER(*);
+      PUT LIST(REASON, 'AT', PLACE);
+      GO TO FAILED;
+    END FAIL;

@@ -3,6 +3,7 @@
 
 #include "llvm/TargetParser/Triple.h"
 #include <string>
+#include <vector>
 
 namespace plang {
 
@@ -14,6 +15,7 @@ struct Options {
   Output kind = Output::Program;
   std::string target; // empty: this machine
   std::string linker = "clang";
+  std::vector<std::string> includeFolders;
   std::string runtimeDirectory; // holds PROCESSOR-linux-gnu/libplang.a
 };
 

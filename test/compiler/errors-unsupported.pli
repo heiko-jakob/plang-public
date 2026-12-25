@@ -11,7 +11,7 @@ CHECK: :[[#@LINE-2]]:8: error: BY NAME is not supported yet
 /*
 CHECK: :[[#@LINE-2]]:20: error: REPLY is not supported yet
 */
-  %include header;
+  %declare x character;
 /*
 CHECK: :[[#@LINE-2]]:3: error: compile-time statements are not supported yet
 */
