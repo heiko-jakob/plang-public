@@ -17,6 +17,11 @@ difference is missing in the table, or if the table names one that is gone.
 |---|---|---|
 | `file-dd` | `all` | Not run on MVS: it tests paths on Linux. |
 | `file-cannot-open` | `all` | Not run on MVS: it tests paths on Linux. |
+| `end-fixedoverflow` | `all` | Not run on MVS: only the message matters, and PL/I (F) has its own, see `end-zerodivide`. |
+| `end-zerodivide` | `sysprint` | PL/I (F) writes the message to SYSPRINT, with a place in the machine code. Plang writes it to CONSOLE, with the line of the source file. |
+| `end-zerodivide` | `console` | As above. |
+| `end-zerodivide` | `exit` | The return code 2000 does not fit into an exit code on Linux, where an error gives 1. |
+| `num-float-decimal` | `sysprint` | Floating-point formats differ: 1E10 is 9.99999E+09 on MVS, and 1.5E-10 is 1.49999E-10. |
 
 `all` stands for a test without a reference.
 

@@ -25,6 +25,10 @@ CHECK:{{.*}}:[[#@LINE-2]]:16: error: bit constants are not supported yet
 /*
 CHECK:{{.*}}:[[#@LINE-2]]:3: error: 'DSIPLAY' does not start a statement
 */
+  a = (1 + 2;
+/*
+CHECK:{{.*}}:[[#@LINE-2]]:13: error: expected ')' to close the parentheses
+*/
 end goodbye;
 /*
 CHECK:{{.*}}:[[#@LINE-2]]:5: error: this END names GOODBYE, but the procedure is HELLO

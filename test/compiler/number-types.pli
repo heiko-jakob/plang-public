@@ -1,0 +1,86 @@
+/*
+The type of each result and every conversion. Examples with constants are from
+the manual GC28-8201, pages 47 to 60.
+RUN: plang %s -dump-typed | FileCheck %s --strict-whitespace
+*/
+types: proc options(main);
+  dcl i fixed bin, j fixed(31) binary, s bin fixed(15,3), x float, y float bin,
+      (d, e) float dec(16), (k init(5), z initial(-1.5)) real, w dec;
+/*
+CHECK:      program TYPES
+CHECK-NEXT:   file SYSPRINT
+CHECK-NEXT:   variable I fixed bin(15)
+CHECK-NEXT:   variable J fixed bin(31)
+CHECK-NEXT:   variable S fixed bin(15,3)
+CHECK-NEXT:   variable X float dec(6)
+CHECK-NEXT:   variable Y float bin(21)
+CHECK-NEXT:   variable D float dec(16)
+CHECK-NEXT:   variable E float dec(16)
+CHECK-NEXT:   variable K float dec(6)
+CHECK-NEXT:   variable Z float dec(6)
+CHECK-NEXT:   variable W float dec(6)
+CHECK-NEXT:   variable (value) fixed bin(15,3)
+CHECK-NEXT:   assign K = float dec(6) 5
+CHECK-NEXT:   assign Z = convert float dec(6) (negate fixed dec(2,1) (fixed dec(2,1) 15/10**1))
+*/
+  d = 12354.2385 + 222.11111;
+  d = 345.432 * 22.45;
+  d = 432.432 / 2;
+  d = 00432.432 / 2;
+  d = 432.432 / 2.0000;
+  d = 32 ** 5;
+/*
+CHECK-NEXT:   assign D = convert float dec(16) (add fixed dec(11,5) (fixed dec(9,4) 123542385/10**4, fixed dec(8,5) 22211111/10**5))
+CHECK-NEXT:   assign D = convert float dec(16) (multiply fixed dec(11,5) (
+CHECK-NEXT:   assign D = convert float dec(16) (divide fixed dec(15,12) (
+CHECK-NEXT:   assign D = convert float dec(16) (divide fixed dec(15,10) (
+CHECK-NEXT:   assign D = convert float dec(16) (divide fixed dec(15,8) (
+CHECK-NEXT:   assign D = convert float dec(16) (power fixed dec(14) (fixed dec(2) 32, fixed dec(1) 5))
+*/
+  i = i + 1;
+  i = j * .1;
+  i = i / 2;
+  s = s - i;
+  i, j = s;
+/*
+CHECK-NEXT:   assign I = convert fixed bin(15) (add fixed bin(16) (I, fixed bin(5) 1))
+CHECK-NEXT:   assign I = convert fixed bin(15) (multiply fixed bin(31,4) (J, convert fixed bin(5,4) (fixed dec(1,1) 1/10**1)))
+CHECK-NEXT:   assign I = convert fixed bin(15) (divide fixed bin(31,16) (I, fixed bin(5) 2))
+CHECK-NEXT:   assign S = convert fixed bin(15,3) (subtract fixed bin(19,3) (S, I))
+CHECK-NEXT:   assign (value) = S
+CHECK-NEXT:   assign I = convert fixed bin(15) ((value))
+CHECK-NEXT:   assign J = convert fixed bin(31) ((value))
+*/
+  x = x + i;
+  y = x * 2.5;
+  d = x / d;
+  x = x ** 2;
+  y = i ** 3;
+  y = y ** x;
+  y = 2 ** i;
+/*
+CHECK-NEXT:   assign X = convert float dec(6) (add float bin(20) (convert float bin(20) (X), convert float bin(20) (I)))
+CHECK-NEXT:   assign Y = convert float bin(21) (multiply float dec(6) (X, float dec(6) 2.5))
+CHECK-NEXT:   assign D = divide float dec(16) (convert float dec(16) (X), D)
+CHECK-NEXT:   assign X = power float dec(6) (X, fixed bin(31) 2)
+CHECK-NEXT:   assign Y = convert float bin(21) (power float bin(15) (convert float bin(15) (I), fixed bin(31) 3))
+CHECK-NEXT:   assign Y = power float bin(21) (Y, convert float bin(21) (X))
+CHECK-NEXT:   assign Y = convert float bin(21) (power float bin(15) (float bin(15) 2, convert fixed bin(31) (I)))
+*/
+  put list(i, s, x, y, d);
+  put list(max(i, 1.5, j), mod(i, 10), abs(s), sign(x), 1e10, 10.1b, 1.1e3b);
+/*
+CHECK-NEXT:   put SYSPRINT list convert char(9) (convert fixed dec(6) (I))
+CHECK-NEXT:   put SYSPRINT list convert char(9) (convert fixed dec(6,1) (S))
+CHECK-NEXT:   put SYSPRINT list convert char(12) (X)
+CHECK-NEXT:   put SYSPRINT list convert char(13) (convert float dec(7) (Y))
+CHECK-NEXT:   put SYSPRINT list convert char(22) (D)
+CHECK-NEXT:   put SYSPRINT list convert char(14) (convert fixed dec(11,2) (max fixed bin(31,4) (convert fixed bin(31,4) (I), convert fixed bin(31,4) (convert fixed bin(8,4) (fixed dec(2,1) 15/10**1)), convert fixed bin(31,4) (J))))
+CHECK-NEXT:   put SYSPRINT list convert char(7) (convert fixed dec(4) (mod fixed bin(8) (I, fixed bin(8) 10)))
+CHECK-NEXT:   put SYSPRINT list convert char(9) (convert fixed dec(6,1) (abs fixed bin(16,3) (S)))
+CHECK-NEXT:   put SYSPRINT list convert char(9) (convert fixed dec(6) (sign fixed bin(15) (X)))
+CHECK-NEXT:   put SYSPRINT list convert char(7) (float dec(1) 10000000000)
+CHECK-NEXT:   put SYSPRINT list convert char(5) (convert fixed dec(2,1) (fixed bin(3,1) 5/2**1))
+CHECK-NEXT:   put SYSPRINT list convert char(7) (float dec(1) 12)
+*/
+end;

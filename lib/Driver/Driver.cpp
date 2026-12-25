@@ -120,7 +120,7 @@ static Error run(const Options &options) {
   if (!machine)
     return machine.takeError();
   LLVMContext context;
-  auto module = generate(program, options.input, **machine, context);
+  auto module = generate(program, source, **machine, context);
   if (options.kind == Output::LLVM)
     return write(output, [&](raw_ostream &out) {
       module->print(out, nullptr);

@@ -16,7 +16,7 @@ TYPED-NEXT:    file OUTFILE print dd OUTFILE
 TYPED-NEXT:    put CUSTOMERLIST list char(1) 'A'
 TYPED-NEXT:    put SYSPRINT list char(1) 'B'
 TYPED-NEXT:    put OUTFILE list char(1) 'C'
-TYPED-NEXT:    put CUSTOMERLIST skip 1
+TYPED-NEXT:    put CUSTOMERLIST skip fixed bin(31) 1
 
 IR: @[[NAME:.*]] = private unnamed_addr constant [9 x i8] c"CUSTOMER\00"
 IR: @file.CUSTOMERLIST = internal global { ptr, ptr } { ptr @[[NAME]], ptr null }

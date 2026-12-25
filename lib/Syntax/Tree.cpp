@@ -9,33 +9,40 @@ public:
   Dumper(const Source &source, llvm::raw_ostream &out)
       : source(source), out(out) {}
 
+  void operator()(const Assign &assign) {
+    out << "  assign" << at(assign.loc) << '\n';
+    for (const Expression &target : assign.targets)
+      line("target", target);
+    line("value", assign.value);
+  }
+
   void operator()(const Declare &declare) {
     out << "  declare" << at(declare.loc) << '\n';
     for (const Declare::Item &item : declare.items) {
       out << "    " << item.name.text << at(item.name.loc);
-      for (const Name &attribute : item.attributes)
-        out << ' ' << attribute.text;
+      for (const Declare::Attribute &attribute : item.attributes) {
+        out << ' ' << attribute.name.text;
+        arguments(attribute.arguments);
+      }
       out << '\n';
     }
   }
 
   void operator()(const Display &display) {
     out << "  display" << at(display.loc) << '\n';
-    constant(display.message);
+    line("value", display.message);
   }
 
   void operator()(const Put &put) {
     out << "  put" << at(put.loc) << '\n';
     if (put.file)
       out << "    file " << put.file->text << at(put.file->loc) << '\n';
-    if (put.skip)
-      out << "    skip " << *put.skip << '\n';
-    for (const Constant &item : put.items)
-      constant(item);
-  }
-
-  void constant(const Constant &constant) {
-    out << "    constant '" << constant.text << "'" << at(constant.loc) << '\n';
+    if (put.lines)
+      line("skip", *put.lines);
+    else if (put.skip)
+      out << "    skip\n";
+    for (const Expression &item : put.items)
+      line("item", item);
   }
 
   std::string at(Loc loc) const {
@@ -45,6 +52,52 @@ public:
   }
 
 private:
+  void line(const char *what, const Expression &value) {
+    out << "    " << what << ' ';
+    expression(value);
+    out << at(value.loc) << '\n';
+  }
+
+  // Every operation is in parentheses, to show which one comes first.
+  void expression(const Expression &value) {
+    switch (value.kind) {
+    case Expression::String:
+      out << '\'' << value.text << '\'';
+      break;
+    case Expression::Number:
+      out << value.text;
+      break;
+    case Expression::Reference:
+      out << value.text;
+      arguments(value.operands);
+      break;
+    case Expression::Prefix:
+      out << '(' << value.text;
+      expression(value.operands[0]);
+      out << ')';
+      break;
+    case Expression::Infix:
+      out << '(';
+      expression(value.operands[0]);
+      out << ' ' << value.text << ' ';
+      expression(value.operands[1]);
+      out << ')';
+      break;
+    }
+  }
+
+  void arguments(const std::vector<Expression> &values) {
+    if (values.empty())
+      return;
+    const char *separator = "(";
+    for (const Expression &value : values) {
+      out << separator;
+      expression(value);
+      separator = ", ";
+    }
+    out << ')';
+  }
+
   const Source &source;
   llvm::raw_ostream &out;
 };

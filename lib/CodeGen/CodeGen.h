@@ -1,6 +1,7 @@
 // Translates the typed tree to LLVM IR, and LLVM IR to an object file.
 #pragma once
 
+#include "Basic/Source.h"
 #include "Sema/Program.h"
 #include "llvm/IR/LLVMContext.h"
 #include "llvm/IR/Module.h"
@@ -15,7 +16,7 @@ llvm::Expected<std::unique_ptr<llvm::TargetMachine>>
 createTargetMachine(const llvm::Triple &triple);
 
 std::unique_ptr<llvm::Module> generate(const typed::Program &program,
-                                       llvm::StringRef sourceName,
+                                       const Source &source,
                                        const llvm::TargetMachine &machine,
                                        llvm::LLVMContext &context);
 

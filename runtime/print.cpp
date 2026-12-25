@@ -89,6 +89,9 @@ static PlangPrintFile *openFile(PlangFile *file) {
 
 void plang_put_skip(PlangFile *file, int64_t lines) {
   PlangPrintFile *print = openFile(file);
+  if (lines <= 0)
+    plangFail("cannot write file", print->name, print->path,
+              "SKIP(0) is not supported yet");
   for (; lines > 0; --lines)
     endLine(print);
 }

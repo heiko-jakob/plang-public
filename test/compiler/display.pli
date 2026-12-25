@@ -7,7 +7,7 @@ RUN: plang %s -emit-llvm --target=s390x-linux-gnu -o - | FileCheck %s --check-pr
 
 AST:       procedure HELLO <27:1>
 AST-NEXT:    display <28:10>
-AST-NEXT:      constant 'Hello CONSOLE!' <28:18>
+AST-NEXT:      value 'Hello CONSOLE!' <28:18>
 
 TYPED:       program HELLO
 TYPED-NEXT:    display char(14) 'Hello CONSOLE!'
