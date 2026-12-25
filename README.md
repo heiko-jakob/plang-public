@@ -24,6 +24,7 @@ scripts/build.sh          # the compiler and libplang, in build/
 lit -v test/compiler      # the compiler tests
 scripts/build-tests.sh    # the test programs, for all three targets
 build/run-tests/run-tests.sh x86_64
+scripts/check-reference.sh   # expected results against those of PL/I (F)
 ```
 
 To build libplang for fewer targets, set `PLANG_TARGETS`, for example
@@ -59,6 +60,13 @@ program that starts with it writes an empty line first. Pages are not supported
 yet.
 
 Everything else is reported as not supported yet.
+
+## Comparing with PL/I (F)
+
+The original compiler still runs, on MVS 3.8j in an emulator.
+`scripts/record-reference.sh` compiles and runs the test programs with it, and
+stores what they write next to what Plang has to write.
+[`test/run/REFERENCE.md`](test/run/REFERENCE.md) lists the differences.
 
 ## Folders
 
