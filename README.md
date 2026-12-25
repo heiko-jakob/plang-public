@@ -32,6 +32,7 @@ lit -v test/compiler      # the compiler tests
 scripts/build-tests.sh    # the test programs, for all three targets
 build/run-tests/run-tests.sh x86_64
 scripts/check-reference.sh   # expected results against those of PL/I (F)
+scripts/format.sh         # formats the C++ code, in the style of LLVM
 ```
 
 To build libplang for fewer targets, set `PLANG_TARGETS`, for example

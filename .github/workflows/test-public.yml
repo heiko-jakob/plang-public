@@ -28,6 +28,7 @@ jobs:
           persist-credentials: false
       - run: scripts/install-tools.sh
       - run: echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
+      - run: scripts/format.sh --check
       - run: scripts/check-reference.sh
       - run: scripts/build.sh
       - run: lit -v test/compiler

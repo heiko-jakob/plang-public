@@ -1,0 +1,3 @@
+# The style of LLVM, with clang-format of the release that Plang is built with.
+# scripts/format.sh applies it.
+BasedOnStyle: LLVM
