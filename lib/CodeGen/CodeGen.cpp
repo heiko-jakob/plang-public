@@ -21,7 +21,7 @@ plang::createTargetMachine(const Triple &triple) {
   if (!target)
     return createStringError(problem);
   // The oldest processor each target supports, as in runtime/CMakeLists.txt.
-  StringRef processor = triple.isSystemZ()               ? "z196"
+  StringRef processor = triple.isSystemZ()                   ? "z196"
                         : triple.getArch() == Triple::x86_64 ? "x86-64"
                                                              : "generic";
   return std::unique_ptr<TargetMachine>(target->createTargetMachine(

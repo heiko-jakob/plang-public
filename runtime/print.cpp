@@ -2,9 +2,9 @@
 //
 // The rules are those of the PL/I (F) manual C28-8201: lines of 120 characters,
 // list items at fixed tab positions, and a value that does not fit continues on
-// the next line. A blank follows each item. Where the manual leaves details open,
-// they follow what PL/I (F) does, see test/run/REFERENCE.md. Pages are not
-// supported yet.
+// the next line. A blank follows each item. Where the manual leaves details
+// open, they follow what PL/I (F) does, see test/run/REFERENCE.md. Pages are
+// not supported yet.
 #include "runtime.h"
 
 #include <cerrno>
@@ -36,8 +36,8 @@ static void checkWritten(PlangPrintFile *file, bool ok) {
 }
 
 // Lines are written whole, without the blank after the last item. SYSPRINT is
-// flushed after each one, so that messages on CONSOLE do not appear in the middle
-// of a line.
+// flushed after each one, so that messages on CONSOLE do not appear in the
+// middle of a line.
 static void endLine(PlangPrintFile *file) {
   if (file->blankLast)
     --file->column;

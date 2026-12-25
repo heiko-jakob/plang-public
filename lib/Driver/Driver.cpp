@@ -17,7 +17,8 @@
 using namespace plang;
 using namespace llvm;
 
-static Error fileError(const Twine &what, StringRef path, std::error_code code) {
+static Error fileError(const Twine &what, StringRef path,
+                       std::error_code code) {
   return createStringError(what + " '" + path + "': " + code.message());
 }
 
@@ -96,7 +97,7 @@ static Error run(const Options &options) {
 
   // After an unclosed quote or comment, the parser would only find more errors
   // with the same cause.
-  std::vector<Token> tokens = 
+  std::vector<Token> tokens =
       tokenizeAll(source, options.includeFolders, diagnostics);
   if (diagnostics.hasErrors())
     return failed();

@@ -20,7 +20,7 @@ echo "deb [signed-by=/etc/apt/keyrings/llvm.asc] https://apt.llvm.org/trixie/ ll
   > /etc/apt/sources.list.d/llvm.list
 apt-get update -q
 apt-get install -y -q --no-install-recommends \
-  clang-$llvm lld-$llvm llvm-$llvm llvm-$llvm-dev llvm-$llvm-tools \
+  clang-$llvm clang-format-$llvm lld-$llvm llvm-$llvm llvm-$llvm-dev llvm-$llvm-tools \
   cmake ninja-build git make file python3 \
   libc6-dev libstdc++-14-dev zlib1g-dev libzstd-dev \
   g++-aarch64-linux-gnu g++-s390x-linux-gnu

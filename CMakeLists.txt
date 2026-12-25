@@ -21,5 +21,5 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
 separate_arguments(LLVM_DEFINITIONS_LIST NATIVE_COMMAND ${LLVM_DEFINITIONS})
 
 add_subdirectory(lib)
-add_subdirectory(runtime)
+include(cmake/Runtime.cmake)
 add_subdirectory(tools/plang)

@@ -32,6 +32,7 @@ lit -v test/compiler      # the compiler tests
 scripts/build-tests.sh    # the test programs, for all three targets
 build/run-tests/run-tests.sh x86_64
 scripts/check-reference.sh   # expected results against those of PL/I (F)
+scripts/format.sh         # formats the C++ code, in the style of LLVM
 ```
 
 To build libplang for fewer targets, set `PLANG_TARGETS`, for example
@@ -134,6 +135,7 @@ yet, with the results of the original compiler.
 | `lib/CodeGen/` | LLVM IR and object files |
 | `lib/Driver/` | Runs the stages, calls the linker |
 | `runtime/` | libplang, the library every compiled program is linked with |
+| `cmake/` | How libplang is built, with a toolchain file for each target |
 | `test/compiler/` | Trees, LLVM IR and error messages |
 | `test/run/` | Programs that are run on all three targets |
 | `test/pending/` | Programs for later, not part of the automatic tests |

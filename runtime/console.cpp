@@ -3,8 +3,8 @@
 
 #include <cstdio>
 
-// PL/I (F) shows at most 126 characters and no empty messages. Its manual differs
-// in both points, see test/run/REFERENCE.md.
+// PL/I (F) shows at most 126 characters and no empty messages. Its manual
+// differs in both points, see test/run/REFERENCE.md.
 static constexpr int64_t maxMessage = 126;
 
 void plang_display(const char *text, int64_t length) {

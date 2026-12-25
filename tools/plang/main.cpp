@@ -16,13 +16,13 @@ static cl::opt<std::string> input(cl::Positional, cl::Required,
 static cl::opt<std::string> output("o", cl::value_desc("file"),
                                    cl::desc("Where to write the result"),
                                    cl::cat(category));
-static cl::opt<Output> kind(
-    cl::desc("What to create, instead of a program:"),
-    cl::values(clEnumValN(Output::Object, "c", "An object file"),
-               clEnumValN(Output::LLVM, "emit-llvm", "LLVM IR as text"),
-               clEnumValN(Output::Syntax, "dump-ast", "The syntax tree"),
-               clEnumValN(Output::Typed, "dump-typed", "The typed tree")),
-    cl::init(Output::Program), cl::cat(category));
+static cl::opt<Output>
+    kind(cl::desc("What to create, instead of a program:"),
+         cl::values(clEnumValN(Output::Object, "c", "An object file"),
+                    clEnumValN(Output::LLVM, "emit-llvm", "LLVM IR as text"),
+                    clEnumValN(Output::Syntax, "dump-ast", "The syntax tree"),
+                    clEnumValN(Output::Typed, "dump-typed", "The typed tree")),
+         cl::init(Output::Program), cl::cat(category));
 static cl::opt<std::string>
     target("target", cl::value_desc("target"),
            cl::desc("x86_64-linux-gnu, aarch64-linux-gnu or s390x-linux-gnu; "
