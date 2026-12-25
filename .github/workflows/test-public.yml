@@ -1,0 +1,75 @@
+# Builds Plang and its test programs, and runs them for all three targets.
+#
+# This is the workflow of the public repository. It uses only runners of GitHub,
+# because in a public repository anybody's pull request can run code on them.
+name: Test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository != 'heiko-jakob/plang'  # that one has its own workflow
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: debian:trixie-slim
+    env:
+      CC: clang
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: scripts/install-tools.sh
+      - run: echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
+      - run: scripts/check-reference.sh
+      - run: scripts/build.sh
+      - run: lit -v test/compiler
+      - run: scripts/build-tests.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: run-tests
+          path: build/run-tests
+          retention-days: 1
+
+  # The arm64 and s390x programs run in QEMU, with the libraries of their target.
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: x86_64, programs: x86_64}
+          - {name: arm64, programs: aarch64 aarch64-gcc, emulator: qemu-aarch64}
+          - {name: s390x, programs: s390x s390x-gcc, emulator: qemu-s390x}
+    name: test (${{ matrix.name }})
+    container: debian:trixie-slim
+    steps:
+      - name: Install the libraries and QEMU
+        run: |
+          if [ -n "${{ matrix.emulator }}" ]; then
+            dpkg --add-architecture ${{ matrix.name }}
+            apt-get update -q
+            apt-get install -y -q --no-install-recommends \
+              qemu-user libc6:${{ matrix.name }} libstdc++6:${{ matrix.name }}
+          else
+            apt-get update -q
+            apt-get install -y -q --no-install-recommends libstdc++6
+          fi
+      - uses: actions/download-artifact@v8
+        with:
+          name: run-tests
+      - run: |
+          for programs in ${{ matrix.programs }}; do
+            chmod +x $programs/*
+            sh run-tests.sh $programs ${{ matrix.emulator }} || failed=1
+          done
+          [ -z "$failed" ]

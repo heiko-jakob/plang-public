@@ -24,7 +24,7 @@ end fact;
 ## Building
 
 Plang needs Clang and LLVM 23, CMake and Ninja, and the GCC cross-compilers for
-arm64 and s390x. The image `build-linux-x86_64` from `another repository` has them.
+arm64 and s390x. On Debian 13, `scripts/install-tools.sh` installs them.
 
 ```
 scripts/build.sh          # the compiler and libplang, in build/
@@ -117,8 +117,7 @@ variables, arrays, structures, `ON`, `GET`, and procedures in other files.
 ## Comparing with PL/I (F)
 
 The original compiler still runs, on MVS 3.8j in an emulator.
-`scripts/record-reference.sh` compiles and runs the test programs with it, and
-stores what they write next to what Plang has to write.
+What it writes for the test programs is stored next to what Plang has to write.
 [`test/run/REFERENCE.md`](test/run/REFERENCE.md) lists the differences.
 
 `test/pending` holds programs for the parts of PL/I (F) that Plang cannot compile
