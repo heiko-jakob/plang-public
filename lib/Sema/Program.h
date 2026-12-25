@@ -49,6 +49,11 @@ struct Expression {
     And,
     Or,
     Not,
+    // Character values. Fixed bin(31) operands give places and lengths.
+    Concatenate, // two operands or more
+    Substring,   // text, start and, if it is given, length
+    Length,
+    Index,
   };
   Operation operation;
   Type type;
@@ -70,7 +75,12 @@ struct Label {
 
 struct Assign {
   const Variable *target;
-  ExpressionPtr value; // has the type of the target
+  // Has the type of the target. Only the length of a Character value can
+  // differ.
+  ExpressionPtr value = nullptr;
+  // SUBSTR(target, start, length) = value. Both are null for a whole variable,
+  // and the length can be missing.
+  ExpressionPtr start = nullptr, length = nullptr;
 };
 
 // Writes a character value to CONSOLE.

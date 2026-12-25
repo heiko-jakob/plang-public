@@ -126,7 +126,57 @@ static Type defaultType(StringRef name) {
                                           : Type::floating(false, 6);
 }
 
+// A whole number with an optional sign, as in (15,-2).
+static std::optional<int> wholeNumber(const syntax::Expression &value) {
+  if (value.kind == syntax::Expression::Prefix && value.text != "^") {
+    std::optional<int> number = wholeNumber(value.operands[0]);
+    if (number && value.text == "-")
+      *number = -*number;
+    return number;
+  }
+  int number;
+  if (value.kind != syntax::Expression::Number ||
+      StringRef(value.text).getAsInteger(10, number))
+    return std::nullopt;
+  return number;
+}
+
+std::optional<Type> Analyzer::declaredCharacter(const syntax::Declare::Item &item) {
+  const syntax::Declare::Attribute *character = find(item, "CHARACTER");
+  for (const syntax::Declare::Attribute &attribute : item.attributes) {
+    StringRef name = attribute.name.text;
+    if (name == "FIXED" || name == "FLOAT" || name == "BINARY" ||
+        name == "DECIMAL" || name == "REAL") {
+      error(attribute.name.loc,
+            "the attributes CHARACTER and " + name + " contradict each other");
+      return std::nullopt;
+    }
+  }
+  if (character->arguments.size() != 1) {
+    error(character->name.loc, "CHARACTER needs a length, as in CHARACTER(10)");
+    return std::nullopt;
+  }
+  const syntax::Expression &argument = character->arguments[0];
+  std::optional<int> length = ::wholeNumber(argument);
+  if (!length) {
+    error(argument.loc, "the length has to be a whole number so far");
+    return std::nullopt;
+  }
+  if (*length < 1 || *length > Type::maxLength) {
+    error(argument.loc,
+          "the length has to be from 1 to " + llvm::Twine(Type::maxLength));
+    return std::nullopt;
+  }
+  return Type::character(*length, find(item, "VARYING"));
+}
+
 std::optional<Type> Analyzer::declaredType(const syntax::Declare::Item &item) {
+  if (find(item, "CHARACTER"))
+    return declaredCharacter(item);
+  if (const auto *varying = find(item, "VARYING")) {
+    error(varying->name.loc, "VARYING needs CHARACTER");
+    return std::nullopt;
+  }
   const syntax::Declare::Attribute *digits = nullptr;
   bool arithmetic = false, valid = true;
   for (const syntax::Declare::Attribute &attribute : item.attributes) {
@@ -172,26 +222,11 @@ std::optional<Type> Analyzer::declaredType(const syntax::Declare::Item &item) {
   return type;
 }
 
-// A whole number with an optional sign, as in (15,-2).
-static std::optional<int> wholeNumber(const syntax::Expression &value) {
-  if (value.kind == syntax::Expression::Prefix && value.text != "^") {
-    std::optional<int> number = wholeNumber(value.operands[0]);
-    if (number && value.text == "-")
-      *number = -*number;
-    return number;
-  }
-  int number;
-  if (value.kind != syntax::Expression::Number ||
-      StringRef(value.text).getAsInteger(10, number))
-    return std::nullopt;
-  return number;
-}
-
 bool Analyzer::precision(const syntax::Declare::Attribute &attribute,
                          Type &type) {
   std::vector<int> numbers;
   for (const syntax::Expression &argument : attribute.arguments) {
-    std::optional<int> number = wholeNumber(argument);
+    std::optional<int> number = ::wholeNumber(argument);
     if (!number) {
       error(argument.loc, "expected a whole number");
       return false;
@@ -232,11 +267,12 @@ void Analyzer::initialize(const typed::Variable *variable,
   if (value->kind == syntax::Expression::Prefix && value->text != "^")
     value = &value->operands[0];
   if (value->kind != syntax::Expression::Number &&
-      value->kind != syntax::Expression::String) {
+      value->kind != syntax::Expression::String &&
+      value->kind != syntax::Expression::Bits) {
     error(value->loc, "INITIAL needs a constant");
     return;
   }
-  assign(variable, expression(initial.arguments[0]));
+  assign({variable}, expression(initial.arguments[0]));
 }
 
 const typed::Variable *Analyzer::addVariable(const std::string &name,
@@ -266,12 +302,20 @@ const typed::Variable *Analyzer::findVariable(const std::string &name,
   return found->second.variable;
 }
 
-void Analyzer::assign(const typed::Variable *target, ExpressionPtr value) {
-  if (!value || !target)
+void Analyzer::assign(typed::Assign target, ExpressionPtr value) {
+  if (!value)
     return;
-  value = toNumber(std::move(value));
-  if (value)
-    add(typed::Assign{target, convert(std::move(value), target->type)});
+  const Type &type = target.target->type;
+  if (type.kind == Type::Character) {
+    value = toCharacter(std::move(value));
+  } else {
+    value = toNumber(std::move(value));
+    if (!value)
+      return;
+    value = convert(std::move(value), type);
+  }
+  target.value = std::move(value);
+  add(std::move(target));
 }
 
 const typed::Variable *Analyzer::save(const char *name, ExpressionPtr value) {
@@ -282,29 +326,63 @@ const typed::Variable *Analyzer::save(const char *name, ExpressionPtr value) {
   return saved;
 }
 
-const typed::Variable *Analyzer::target(const syntax::Expression &target) {
-  if (!target.operands.empty())
-    return error(target.loc, target.text + " is not an array");
-  return findVariable(target.text, target.loc);
+std::optional<typed::Assign>
+Analyzer::target(const syntax::Expression &target) {
+  if (!target.operands.empty()) {
+    if (target.text == "SUBSTR" && !names.count(target.text))
+      return substringTarget(target);
+    error(target.loc, target.text + " is not an array");
+    return std::nullopt;
+  }
+  const typed::Variable *variable = findVariable(target.text, target.loc);
+  if (!variable)
+    return std::nullopt;
+  return typed::Assign{variable};
+}
+
+// SUBSTR(variable, start, length) = ...
+std::optional<typed::Assign>
+Analyzer::substringTarget(const syntax::Expression &target) {
+  size_t count = target.operands.size();
+  if (count != 2 && count != 3) {
+    error(target.loc, "SUBSTR needs two or three arguments");
+    return std::nullopt;
+  }
+  const syntax::Expression &text = target.operands[0];
+  if (text.kind != syntax::Expression::Reference || !text.operands.empty()) {
+    error(text.loc, "SUBSTR needs a variable here, because it is changed");
+    return std::nullopt;
+  }
+  typed::Assign result{findVariable(text.text, text.loc), nullptr};
+  result.start = wholeNumber(target.operands[1]);
+  if (count == 3)
+    result.length = wholeNumber(target.operands[2]);
+  if (!result.target || !result.start || (count == 3 && !result.length))
+    return std::nullopt;
+  if (result.target->type.kind != Type::Character) {
+    error(text.loc, text.text + " is not a CHARACTER variable");
+    return std::nullopt;
+  }
+  return result;
 }
 
 void Analyzer::operator()(const syntax::Assign &assign) {
   ExpressionPtr value = expression(assign.value);
-  std::vector<const typed::Variable *> targets;
+  std::vector<typed::Assign> targets;
   for (const syntax::Expression &source : assign.targets)
-    if (const typed::Variable *variable = target(source))
-      targets.push_back(variable);
+    if (auto result = target(source))
+      targets.push_back(std::move(*result));
   if (!value || targets.empty())
     return;
   // The value is calculated once, and each variable gets its own conversion.
-  if (targets.size() > 1 && value->type.isArithmetic()) {
+  if (targets.size() > 1) {
     Loc loc = value->loc;
     const typed::Variable *saved = save("(value)", std::move(value));
-    for (const typed::Variable *target : targets)
-      this->assign(target, load(saved, loc));
+    for (typed::Assign &target : targets)
+      this->assign(std::move(target), load(saved, loc));
     return;
   }
-  this->assign(targets[0], std::move(value));
+  this->assign(std::move(targets[0]), std::move(value));
 }
 
 void Analyzer::operator()(const syntax::GoTo &jump) {
@@ -343,10 +421,14 @@ void Analyzer::operator()(const syntax::Group &group) {
   if (group.condition)
     loop.specifications.push_back({{}, condition(*group.condition), true, {}});
   if (group.variable)
-    if (const typed::Variable *variable = target(*group.variable))
+    if (auto variable = target(*group.variable)) {
+      if (variable->start)
+        error(group.variable->loc, "SUBSTR as the variable of a loop is not "
+                                   "supported yet");
       for (const syntax::Group::Specification &source : group.specifications)
-        if (auto result = specification(variable, source))
+        if (auto result = specification(variable->target, source))
           loop.specifications.push_back(std::move(*result));
+    }
   loops.push_back(&group);
   loop.body = body(group.body);
   loops.pop_back();
@@ -395,7 +477,7 @@ Analyzer::specification(const typed::Variable *variable,
     if (source.by)
       valid &= bool(by = calculateOnce("(step)", *source.by));
     valid &= from != nullptr;
-    assign(variable, std::move(from));
+    assign({variable}, std::move(from));
   });
   if (source.condition) {
     result.condition = condition(*source.condition);
@@ -413,8 +495,8 @@ Analyzer::specification(const typed::Variable *variable,
   };
   if (result.repeats)
     result.next = collect([&] {
-      assign(variable, arithmetic(Operation::Add, loc, load(variable, loc),
-                                  by ? by() : constant(1)));
+      assign({variable}, arithmetic(Operation::Add, loc, load(variable, loc),
+                                    by ? by() : constant(1)));
     });
   if (!to)
     return result;
@@ -450,7 +532,7 @@ void Analyzer::operator()(const syntax::Display &display) {
     return;
   message = toCharacter(std::move(message));
   // The limit of PL/I (F), manual C28-8201. The runtime applies it.
-  if (message->type.length > 126)
+  if (message->type.length > 126 && !message->type.varying)
     diagnostics.warning(message->loc,
                         "DISPLAY shows only the first 126 characters");
   add(typed::Display{std::move(message)});

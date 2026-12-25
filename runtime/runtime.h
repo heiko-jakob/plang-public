@@ -38,6 +38,15 @@ void plang_fixed_text(char *text, int64_t length, int64_t value,
 void plang_float_text(char *text, int64_t length, double value,
                       int64_t precision);
 
+// Compares two texts. Blanks are added to the shorter one. The result is
+// negative, zero or positive.
+int64_t plang_compare(const char *left, int64_t leftLength, const char *right,
+                      int64_t rightLength);
+
+// INDEX: the place where a part first appears in a text, from 1, or 0.
+int64_t plang_index(const char *text, int64_t length, const char *part,
+                    int64_t partLength);
+
 // STOP: ends the program.
 [[noreturn]] void plang_stop();
 

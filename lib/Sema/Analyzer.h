@@ -61,14 +61,18 @@ private:
   void declare(const syntax::Declare &declare);
   void declare(const syntax::Declare::Item &item);
   std::optional<Type> declaredType(const syntax::Declare::Item &item);
+  std::optional<Type> declaredCharacter(const syntax::Declare::Item &item);
   bool precision(const syntax::Declare::Attribute &attribute, Type &type);
   void initialize(const typed::Variable *variable,
                   const syntax::Declare::Attribute &initial);
   const typed::Variable *addVariable(const std::string &name, Type type);
   const typed::Variable *findVariable(const std::string &name, Loc loc);
   std::optional<unsigned> findFile(const syntax::Put &put);
-  const typed::Variable *target(const syntax::Expression &target);
-  void assign(const typed::Variable *target, ExpressionPtr value);
+  // An assignment without its value.
+  std::optional<typed::Assign> target(const syntax::Expression &target);
+  std::optional<typed::Assign>
+  substringTarget(const syntax::Expression &target);
+  void assign(typed::Assign target, ExpressionPtr value);
   // Calculates a value now, and returns a variable that keeps it.
   const typed::Variable *save(const char *name, ExpressionPtr value);
   std::optional<typed::Loop::Specification>
@@ -79,6 +83,7 @@ private:
   ExpressionPtr number(const syntax::Expression &source);
   ExpressionPtr reference(const syntax::Expression &source);
   ExpressionPtr builtin(const syntax::Expression &source);
+  ExpressionPtr stringBuiltin(const syntax::Expression &source);
   ExpressionPtr prefix(const syntax::Expression &source);
   ExpressionPtr infix(const syntax::Expression &source);
   ExpressionPtr power(Loc loc, ExpressionPtr left, ExpressionPtr right);
@@ -89,9 +94,12 @@ private:
                            ExpressionPtr right);
   ExpressionPtr logical(Operation operation, Loc loc, ExpressionPtr left,
                         ExpressionPtr right);
+  ExpressionPtr concatenation(Loc loc, ExpressionPtr left, ExpressionPtr right);
   ExpressionPtr condition(const syntax::Expression &source);
   // Makes a number of the value, or returns nothing if that is not possible.
   ExpressionPtr toNumber(ExpressionPtr value);
+  // A whole number, such as a length, as fixed bin(31).
+  ExpressionPtr wholeNumber(const syntax::Expression &source);
 
   static ExpressionPtr make(Operation operation, Type type, Loc loc,
                             ExpressionPtr first = nullptr,

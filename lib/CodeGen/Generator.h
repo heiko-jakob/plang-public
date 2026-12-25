@@ -47,6 +47,12 @@ private:
   llvm::Value *fixedOperation(const typed::Expression &source);
   llvm::Value *floatOperation(const typed::Expression &source);
   llvm::Value *comparison(const typed::Expression &source);
+  Value load(const typed::Variable *variable);
+  Value concatenate(const typed::Expression &source);
+  Value substring(Value text, const typed::Expression &start,
+                  const typed::Expression *length);
+  // Copies a text to a place of the given length, and fills it with blanks.
+  void copy(llvm::Value *target, llvm::Value *length, Value text);
   llvm::Value *absolute(llvm::Value *value);
   llvm::Value *rescale(llvm::Value *value, const Type &from, const Type &to,
                        unsigned width);
@@ -60,9 +66,13 @@ private:
   llvm::Type *storageType(const Type &type);
   llvm::Type *floatType(const Type &type);
   llvm::Value *buffer(int length);
+  // Gives back the stack space that a statement took for long texts. Code after
+  // it cannot use texts from before.
+  void releaseTexts();
   llvm::GlobalVariable *file(const typed::File &file);
   llvm::CallInst *call(llvm::StringRef name,
-                       llvm::ArrayRef<llvm::Value *> arguments);
+                       llvm::ArrayRef<llvm::Value *> arguments,
+                       llvm::Type *result = nullptr);
   llvm::BasicBlock *block(const llvm::Twine &name);
   llvm::BasicBlock *labelBlock(const typed::Label *label);
   // Continues in a new block after a jump. What follows cannot be reached,
@@ -74,6 +84,7 @@ private:
   const Source &source;
   llvm::IRBuilder<> builder;
   llvm::PointerType *pointer;
+  llvm::Value *stack = nullptr; // before the current statement took space
   std::vector<llvm::GlobalVariable *> files; // like Program::files
   llvm::DenseMap<const typed::Variable *, llvm::Value *> variables;
   llvm::DenseMap<const typed::Label *, llvm::BasicBlock *> labels;
