@@ -1,0 +1,27 @@
+/*
+The order of the operators. The syntax tree shows it with parentheses.
+RUN: plang %s -dump-ast | grep value | FileCheck %s --strict-whitespace --match-full-lines
+
+CHECK:    value ((A + (B * C)) - D) <{{.*}}>
+CHECK-NEXT:    value ((A / B) / C) <{{.*}}>
+CHECK-NEXT:    value (-(A ** B)) <{{.*}}>
+CHECK-NEXT:    value (A ** (-(B ** C))) <{{.*}}>
+CHECK-NEXT:    value ((-A) * (+(-B))) <{{.*}}>
+CHECK-NEXT:    value (((A = B) & (^C)) | D) <{{.*}}>
+CHECK-NEXT:    value (((A || B) ^= (C + 1)) | ((D ^< E) & (F >= G))) <{{.*}}>
+CHECK-NEXT:    value MAX(A, (B + 1), ABS(C)) <{{.*}}>
+CHECK-NEXT:    value (((1.5 + .5) + 2.) + (1E3 - 1.5E-3)) <{{.*}}>
+CHECK-NEXT:    value (101B + 1.01E5B) <{{.*}}>
+*/
+prio: proc options(main);
+  x = a + b * c - d;
+  x = a / b / c;
+  x = -a ** b;
+  x = a ** -b ** c;
+  x = (-a) * +-b;
+  x = a = b & ¬c | d;
+  x = a || b ~= c + 1 | d ^< e & f >= g;
+  x = max(a, b+1, abs(c));
+  x = 1.5 + .5 + 2. + (1e3 - 1.5e-3);
+  x = 101b + 1.01e5b;
+end prio;

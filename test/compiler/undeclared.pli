@@ -1,0 +1,13 @@
+/*
+A name without DECLARE gets its attributes from its first letter. Plang warns once.
+RUN: plang %s -dump-typed 2>&1 | FileCheck %s --implicit-check-not=warning:
+
+CHECK: :[[#@LINE+6]]:7: warning: A is not declared, so it is FLOAT DECIMAL(6)
+CHECK: :[[#@LINE+5]]:3: warning: N is not declared, so it is FIXED BINARY(15)
+CHECK: variable A float dec(6)
+CHECK: variable N fixed bin(15)
+*/
+und: proc options(main);
+  n = a;
+  a = n;
+end;

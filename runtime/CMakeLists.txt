@@ -5,7 +5,7 @@
 find_program(PLANG_CLANGXX clang++ HINTS ${LLVM_TOOLS_BINARY_DIR} REQUIRED)
 find_program(PLANG_AR llvm-ar HINTS ${LLVM_TOOLS_BINARY_DIR} REQUIRED)
 
-set(sources console.cpp print.cpp start.cpp)
+set(sources console.cpp number.cpp print.cpp start.cpp)
 
 # No exceptions, type information or library objects: programs then need only
 # the C library, and any C compiler can link them.

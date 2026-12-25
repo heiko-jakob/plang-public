@@ -12,16 +12,20 @@ struct Token {
     End,        // end of the file
     Identifier, // a name or a keyword: PL/I has no reserved words
     String,     // a character constant
-    Number,
-    Symbol, // one character, such as ; or (
+    Number,     // an arithmetic constant, such as 15, 2.5E-3 or 101B
+    Symbol,     // punctuation or an operator, such as ; or ||
   };
   Kind kind;
   Loc begin, end;
-  std::string text; // names in upper case, constants without their quotes
+  // Names and numbers are in upper case, character constants have no quotes,
+  // and the "not" sign is always written ^.
+  std::string text;
 
-  bool is(char symbol) const { return kind == Symbol && text[0] == symbol; }
-  bool is(llvm::StringRef name) const {
-    return kind == Identifier && name == text;
+  bool is(char symbol) const {
+    return kind == Symbol && text.size() == 1 && text[0] == symbol;
+  }
+  bool is(llvm::StringRef nameOrSymbol) const {
+    return (kind == Identifier || kind == Symbol) && nameOrSymbol == text;
   }
 };
 

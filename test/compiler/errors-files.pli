@@ -10,8 +10,17 @@ CHECK: :[[#@LINE-2]]:7: error: files without the attribute PRINT are not support
 /*
 CHECK: :[[#@LINE-2]]:25: error: TWICE is declared twice
 */
-  dcl count;
+  dcl both file print fixed;
 /*
-CHECK: :[[#@LINE-2]]:7: error: only files can be declared so far, with the attributes FILE STREAM OUTPUT PRINT
+CHECK: :[[#@LINE-2]]:7: error: the attributes PRINT and FIXED contradict each other
+*/
+  dcl count, out file print;
+  put file(count) skip;
+/*
+CHECK: :[[#@LINE-2]]:12: error: COUNT is not a file
+*/
+  count = out;
+/*
+CHECK: :[[#@LINE-2]]:11: error: OUT is a file, not a variable
 */
 end hello;

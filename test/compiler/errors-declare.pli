@@ -6,9 +6,9 @@ hello: proc options(main);
 /*
 CHECK: :[[#@LINE-2]]:19: error: the attribute INPUT is not supported yet
 */
-  dcl (a, b) file print;
+  dcl (a, b file print;
 /*
-CHECK: :[[#@LINE-2]]:7: error: declaring several names in parentheses is not supported yet
+CHECK: :[[#@LINE-2]]:23: error: expected ')' or ',' after a name
 */
   dcl 1 s;
 /*
