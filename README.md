@@ -24,6 +24,7 @@ scripts/build.sh          # the compiler and libplang, in build/
 lit -v test/compiler      # the compiler tests
 scripts/build-tests.sh    # the test programs, for all three targets
 build/run-tests/run-tests.sh x86_64
+scripts/check-reference.sh   # expected results against those of PL/I (F)
 ```
 
 To build libplang for fewer targets, set `PLANG_TARGETS`, for example
@@ -49,16 +50,23 @@ One main procedure with these statements:
 
 | Statement | Notes |
 |---|---|
-| `DISPLAY('text');` | At most 126 characters, as in PL/I (F) |
+| `DISPLAY('text');` | At most 126 characters, and nothing for an empty text, as in PL/I (F) |
 | `DECLARE name FILE STREAM OUTPUT PRINT;` | Declares one or more files. `DCL` is the short form |
 | `PUT FILE(name) SKIP(n) LIST('text', ...);` | Writes to a file, or to SYSPRINT without `FILE`. `SKIP` or `LIST` can be left out |
 
 `PUT` follows the layout rules of PL/I (F): lines of 120 characters, and list
 items at positions 1, 25, 49, 73 and 97. `SKIP` ends the current line, so a
-program that starts with it writes an empty line first. Pages are not supported
-yet.
+program that starts with it writes an empty line first, and one that ends with it
+leaves an empty line at the end. Pages are not supported yet.
 
 Everything else is reported as not supported yet.
+
+## Comparing with PL/I (F)
+
+The original compiler still runs, on MVS 3.8j in an emulator.
+`scripts/record-reference.sh` compiles and runs the test programs with it, and
+stores what they write next to what Plang has to write.
+[`test/run/REFERENCE.md`](test/run/REFERENCE.md) lists the differences.
 
 ## Folders
 
