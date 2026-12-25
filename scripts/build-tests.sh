@@ -15,7 +15,7 @@ cp scripts/run-tests.sh "$out"
 cp -r test/run "$out/tests"
 # compile SOURCE_FOLDER TARGET PROGRAM LINKER
 compile() {
-  "$build/bin/plang" "$1/program.pli" --target=$2-linux-gnu --linker="$4" -o "$3"
+  "$build/bin/plang" "$1/program.pli" -I "$1/include" --target=$2-linux-gnu --linker="$4" -o "$3"
 }
 
 for target in x86_64 aarch64 s390x; do

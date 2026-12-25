@@ -11,6 +11,7 @@ add_library(plang-lib STATIC
   Sema/Program.cpp
   Sema/Sema.cpp
   Sema/Type.cpp
+  Syntax/Include.cpp
   Syntax/Lexer.cpp
   Syntax/Parser.cpp
   Syntax/Tree.cpp)

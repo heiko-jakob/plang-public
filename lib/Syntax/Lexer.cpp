@@ -17,15 +17,19 @@ static bool isNameCharacter(char c) {
 namespace {
 class Lexer {
 public:
-  Lexer(const Source &source, Diagnostics &diagnostics)
-      : text(source.text()), diagnostics(diagnostics) {}
+  Lexer(const Source::File &file, Diagnostics &diagnostics)
+      : text(file.text()), first(file.begin()), diagnostics(diagnostics) {}
 
   std::vector<Token> run();
 
 private:
   char at(size_t i) const { return i < text.size() ? text[i] : '\0'; }
   void add(Token::Kind kind, size_t begin, std::string value) {
-    tokens.push_back({kind, Loc(begin), Loc(pos), std::move(value)});
+    tokens.push_back(
+        {kind, Loc(first + begin), Loc(first + pos), std::move(value)});
+  }
+  void error(size_t begin, const llvm::Twine &message) {
+    diagnostics.error(first + begin, message);
   }
   void comment();
   void string();
@@ -34,6 +38,7 @@ private:
   bool symbol();
 
   StringRef text;
+  Loc first; // the position of the text
   Diagnostics &diagnostics;
   size_t pos = 0;
   std::vector<Token> tokens;
@@ -43,7 +48,7 @@ private:
 void Lexer::comment() {
   size_t end = text.find("*/", pos + 2);
   if (end == StringRef::npos) {
-    diagnostics.error(pos, "this comment is not closed with */");
+    error(pos, "this comment is not closed with */");
     pos = text.size();
   } else {
     pos = end + 2;
@@ -56,7 +61,7 @@ void Lexer::string() {
   while (true) {
     char c = at(pos);
     if (pos >= text.size() || c == '\n' || c == '\r') {
-      diagnostics.error(begin, "this constant is not closed with a quote on "
+      error(begin, "this constant is not closed with a quote on "
                                "the same line");
       break;
     }
@@ -95,7 +100,7 @@ void Lexer::number() {
     ++pos;
   if (isNameCharacter(at(pos))) {
     bool complex = llvm::toUpper(at(pos)) == 'I' && !isNameCharacter(at(pos + 1));
-    diagnostics.error(pos, complex ? "complex numbers are not supported yet"
+    error(pos, complex ? "complex numbers are not supported yet"
                                    : "a number cannot be followed directly by a "
                                      "letter");
     while (isNameCharacter(at(pos)))
@@ -149,7 +154,7 @@ std::vector<Token> Lexer::run() {
       while (isNameCharacter(at(pos)))
         ++pos;
       if (pos - begin > maxName)
-        diagnostics.error(begin, "this name is longer than 31 characters");
+        error(begin, "this name is longer than 31 characters");
       add(Token::Identifier, begin, text.slice(begin, pos).upper());
     } else if (llvm::isDigit(c) || (c == '.' && llvm::isDigit(at(pos + 1)))) {
       number();
@@ -158,14 +163,14 @@ std::vector<Token> Lexer::run() {
       do
         ++pos;
       while ((at(pos) & 0xC0) == 0x80);
-      diagnostics.error(begin, "this character has no meaning in PL/I");
+      error(begin, "this character has no meaning in PL/I");
     }
   }
   add(Token::End, pos, "");
   return std::move(tokens);
 }
 
-std::vector<Token> plang::tokenize(const Source &source,
+std::vector<Token> plang::tokenize(const Source::File &file,
                                    Diagnostics &diagnostics) {
-  return Lexer(source, diagnostics).run();
+  return Lexer(file, diagnostics).run();
 }

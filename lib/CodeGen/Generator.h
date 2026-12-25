@@ -144,6 +144,8 @@ private:
   llvm::DenseMap<const typed::Variable *, llvm::Value *> variables;
   llvm::DenseMap<const typed::Label *, llvm::BasicBlock *> labels;
   // Keep the stack pointer of blocks that GO TO can return to.
+  // Where a block keeps the stack pointer that GO TO restores.
+  llvm::Value *stackSlot(const typed::Block *block);
   llvm::DenseMap<const typed::Block *, llvm::Value *> stacks;
 };
 

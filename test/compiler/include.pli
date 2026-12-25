@@ -1,0 +1,23 @@
+/*
+%INCLUDE takes texts from the folder of the source file, from -I, and from
+libraries. Included texts can include others and hold a part of a statement.
+RUN: env DD_LIB=%S/include/lib plang %s -I %S/include -dump-typed | FileCheck %s --strict-whitespace --match-full-lines
+RUN: env DD_LIB=%S/include/lib plang %s -I %S/include -emit-llvm -o - | FileCheck %s --check-prefix=IR
+
+The message of a run-time error names the included file.
+IR: c"divide.inc:1\00"
+
+CHECK:program MAIN
+CHECK-NEXT:  variable I fixed bin(15)
+CHECK-NEXT:  variable J fixed bin(15)
+CHECK-NEXT:  display char(10) 'lower case'
+CHECK-NEXT:  display char(5) 'inner'
+CHECK-NEXT:  assign I = convert fixed bin(15) (divide fixed bin(31,16) (I, fixed bin(5) 0))
+CHECK-NEXT:  display char(16) 'half a statement'
+CHECK-NEXT:  display char(3) 'end'
+*/
+main: proc options(main);
+  %include decls, LOWER;
+  %include divide;
+  display(%INCLUDE lib(PART);); display('end');
+end main;

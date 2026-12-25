@@ -32,7 +32,7 @@ std::unique_ptr<Module> plang::generate(const typed::Program &program,
                                         const Source &source,
                                         const TargetMachine &machine,
                                         LLVMContext &context) {
-  auto module = std::make_unique<Module>(source.name(), context);
+  auto module = std::make_unique<Module>(source.main().name(), context);
   module->setTargetTriple(machine.getTargetTriple());
   module->setDataLayout(machine.createDataLayout());
   // Linux distributions link programs as position-independent by default.

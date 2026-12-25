@@ -2,17 +2,24 @@
 
 A PL/I compiler for Linux on x86_64, arm64 and s390x, built on LLVM.
 
-Plang starts with the language of IBM's PL/I (F) compiler. So far it compiles
-Hello World:
+Plang starts with the language of IBM's PL/I (F) compiler. The core language
+works: numbers, texts, decisions, loops, procedures and `%INCLUDE`.
 
 ```
-hello: proc options(main);
-         dcl outfile file stream output print;
-         display('Hello CONSOLE!');
-         put skip list('Hello SYSPRINT!');
-         put file(outfile) skip list('Hello FILE!');
-  end hello;
+fact: proc options(main);
+        dcl n fixed binary;
+        do n = 1 to 10;
+          put skip list('Factorial of', n, f(n));
+        end;
+  f: proc(k) returns(fixed binary(31)) recursive;
+        dcl k fixed binary;
+        if k <= 1 then return(1);
+        return(k * f(k - 1));
+      end f;
+end fact;
 ```
+
+`test/run/demo-calculator` is a larger example.
 
 ## Building
 
@@ -33,8 +40,8 @@ To build libplang for fewer targets, set `PLANG_TARGETS`, for example
 ## Using
 
 ```
-build/bin/plang hello.pli -o hello
-./hello
+build/bin/plang fact.pli -o fact
+./fact
 ```
 
 `--target=s390x-linux-gnu` and `--target=aarch64-linux-gnu` compile for another
@@ -43,6 +50,12 @@ processor. `plang --help` lists all options.
 Plang creates the object file itself and calls `clang` to link it.
 `--linker=gcc` uses GCC instead, so Clang is not required. For another processor,
 name the GCC that belongs to it: `--linker=s390x-linux-gnu-gcc`.
+
+`%INCLUDE HEADER;` inserts the text of `HEADER.inc` or `HEADER.pli`, also with a
+name in lower case. Plang looks next to the source file and in the folders given
+with `-I`. `%INCLUDE LIB(HEADER);` looks in the folder that the variable `DD_LIB`
+names, like a DD statement on MVS:
+`DD_LIB=/usr/share/mylib plang program.pli`.
 
 ## Supported PL/I
 
@@ -98,7 +111,8 @@ items at positions 1, 25, 49, 73 and 97. `SKIP` ends the current line, so a
 program that starts with it writes an empty line first, and one that ends with it
 leaves an empty line at the end. Pages are not supported yet.
 
-Everything else is reported as not supported yet.
+Everything else is reported as not supported yet, such as `FIXED DECIMAL`
+variables, arrays, structures, `ON`, `GET`, and procedures in other files.
 
 ## Comparing with PL/I (F)
 

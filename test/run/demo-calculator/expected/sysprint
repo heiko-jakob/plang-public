@@ -1,0 +1,14 @@
+
+1 + 2 * 3               =                                    7
+(1 + 2) * 3             =                                    9
+2 ** 3 ** 2 - 500       =                                   12
+100 / 7 / 2             =                                    7
+-(2 - 10) * -(3)        =                                  -24
+((((((((((42))))))))))  =                                   42
+2 * (3 + 4              EXPECTED )              AT                             11
+2 + * 3                 EXPECTED A NUMBER       AT                              5
+12 / (4 - 2 * 2)        DIVISION BY ZERO        AT                             17
+7 7                     EXPECTED AN OPERATOR    AT                              3
+                        EXPECTED A NUMBER       AT                              1
+
+TOTAL                               53          ERRORS                          5
