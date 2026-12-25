@@ -28,7 +28,7 @@ Error plang::link(const Options &options, const Triple &triple,
   std::string target = "--target=" + triple.str();
   if (sys::path::filename(options.linker).contains("clang"))
     arguments.push_back(target);
-  arguments.append({object, library, "-o", output});
+  arguments.append({object, library, "-lm", "-o", output});
 
   std::string problem;
   int code = sys::ExecuteAndWait(*program, arguments, std::nullopt, {}, 0, 0,

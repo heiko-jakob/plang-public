@@ -1,6 +1,7 @@
 #include "Syntax/Parser.h"
 
 #include "llvm/ADT/StringSet.h"
+#include "llvm/ADT/StringSwitch.h"
 
 using namespace plang;
 using namespace plang::syntax;
@@ -17,29 +18,63 @@ static bool isLaterStatement(StringRef name) {
   return names.contains(name);
 }
 
-static bool isFileAttribute(StringRef name) {
-  return name == "FILE" || name == "STREAM" || name == "OUTPUT" ||
-         name == "PRINT";
+// Returns the full form of an abbreviated attribute.
+static StringRef fullAttribute(StringRef name) {
+  return llvm::StringSwitch<StringRef>(name)
+      .Case("AUTO", "AUTOMATIC")
+      .Case("BIN", "BINARY")
+      .Case("CHAR", "CHARACTER")
+      .Case("CPLX", "COMPLEX")
+      .Case("CTL", "CONTROLLED")
+      .Case("DEC", "DECIMAL")
+      .Case("DEF", "DEFINED")
+      .Case("ENV", "ENVIRONMENT")
+      .Case("EXT", "EXTERNAL")
+      .Case("INIT", "INITIAL")
+      .Case("INT", "INTERNAL")
+      .Case("PIC", "PICTURE")
+      .Case("POS", "POSITION")
+      .Case("PTR", "POINTER")
+      .Case("VAR", "VARYING")
+      .Default(name);
+}
+
+// Attributes are known by their full form here.
+static bool isAttribute(StringRef name) {
+  static const llvm::StringSet<> names = {
+      "AUTOMATIC", "BINARY", "DECIMAL",  "FILE",   "FIXED", "FLOAT",
+      "INITIAL",   "OUTPUT", "INTERNAL", "PRINT",  "REAL",  "STREAM"};
+  return names.contains(name);
 }
 
 // Attributes of PL/I (F) that Plang does not know yet.
 static bool isLaterAttribute(StringRef name) {
   static const llvm::StringSet<> names = {
-      "ALIGNED",  "AREA",       "AUTOMATIC", "AUTO",        "BACKWARDS",
-      "BASED",    "BINARY",     "BIN",       "BIT",         "BUFFERED",
-      "BUILTIN",  "CELL",       "CHARACTER", "CHAR",        "COMPLEX",
-      "CPLX",     "CONTROLLED", "CTL",       "DECIMAL",     "DEC",
-      "DEFINED",  "DEF",        "DIRECT",    "ENTRY",       "ENVIRONMENT",
-      "ENV",      "EVENT",      "EXCLUSIVE", "EXTERNAL",    "EXT",
-      "FIXED",    "FLOAT",      "GENERIC",   "INITIAL",     "INIT",
-      "INPUT",    "INTERNAL",   "INT",       "IRREDUCIBLE", "KEYED",
-      "LABEL",    "LIKE",       "OFFSET",    "PACKED",      "PICTURE",
-      "PIC",      "POINTER",    "PTR",       "POSITION",    "POS",
-      "REAL",     "RECORD",     "REDUCIBLE", "RETURNS",     "SECONDARY",
-      "SEQUENTIAL", "SETS",     "STATIC",    "TASK",        "TRANSIENT",
-      "UNALIGNED", "UNBUFFERED", "UPDATE",   "USES",        "VARYING",
-      "VAR"};
+      "ALIGNED",    "AREA",        "BACKWARDS",   "BASED",       "BIT",
+      "BUFFERED",   "BUILTIN",     "CELL",        "CHARACTER",   "COMPLEX",
+      "CONTROLLED", "DEFINED",     "DIRECT",      "ENTRY",       "ENVIRONMENT",
+      "EVENT",      "EXCLUSIVE",   "EXTERNAL",    "GENERIC",     "INPUT",
+      "IRREDUCIBLE", "KEYED",      "LABEL",       "LIKE",        "OFFSET",
+      "PACKED",     "PICTURE",     "POINTER",     "POSITION",    "RECORD",
+      "REDUCIBLE",  "RETURNS",     "SECONDARY",   "SEQUENTIAL",  "SETS",
+      "STATIC",     "TASK",        "TRANSIENT",   "UNALIGNED",   "UNBUFFERED",
+      "UPDATE",     "USES",        "VARYING"};
   return names.contains(name);
+}
+
+// How tightly an infix operator binds, or 0. The prefix operators and ** come
+// before all others and are taken from right to left.
+static int priority(const Token &token) {
+  if (token.kind != Token::Symbol)
+    return 0;
+  return llvm::StringSwitch<int>(token.text)
+      .Case("|", 1)
+      .Case("&", 2)
+      .Cases({"=", "<", ">", "<=", ">=", "^=", "^<", "^>"}, 3)
+      .Case("||", 4)
+      .Cases({"+", "-"}, 5)
+      .Cases({"*", "/"}, 6)
+      .Default(0);
 }
 
 namespace {
@@ -54,13 +89,19 @@ private:
   // Every parse function returns false after reporting an error.
   bool procedureHeader(Procedure &procedure);
   bool body(Procedure &procedure);
+  bool assign(Procedure &procedure);
   bool declare(Procedure &procedure);
+  bool declareItem(std::vector<Declare::Item> &items);
+  bool attributes(std::vector<Declare::Attribute> &attributes);
   bool display(Procedure &procedure);
   bool put(Procedure &procedure);
   bool putFile(Put &put);
   bool putSkip(Put &put);
   bool putList(Put &put);
-  bool constant(Constant &constant);
+  bool expression(Expression &result, int lowest = 1);
+  bool factor(Expression &result);
+  bool reference(Expression &result);
+  bool arguments(std::vector<Expression> &result);
 
   const Token &token(size_t ahead = 0) const {
     return tokens[std::min(pos + ahead, tokens.size() - 1)];
@@ -75,6 +116,11 @@ private:
   bool error(const llvm::Twine &message) {
     diagnostics.error(token().begin, message);
     return false;
+  }
+  Expression operation(Expression::Kind kind) {
+    Expression result{kind, token().begin, token().text, {}};
+    advance();
+    return result;
   }
   bool expect(char symbol, const llvm::Twine &where);
   bool endOfStatement(StringRef name);
@@ -124,18 +170,133 @@ bool Parser::isAssignment() const {
       ++ahead;
     } while (depth > 0);
   }
-  return token(ahead).is('=');
+  return token(ahead).is('=') || token(ahead).is(',');
 }
 
-bool Parser::constant(Constant &constant) {
-  if (token().kind != Token::String)
-    return error("only character constants such as 'TEXT' are supported here "
-                 "so far");
-  constant = {token().begin, token().text};
-  Loc end = token().end;
-  advance();
-  if (token().kind == Token::Identifier && token().begin == end)
-    return error("bit constants are not supported yet");
+bool Parser::arguments(std::vector<Expression> &result) {
+  if (!accept('('))
+    return true;
+  do {
+    if (!expression(result.emplace_back()))
+      return false;
+  } while (accept(','));
+  return expect(')', "or ',' after an argument");
+}
+
+bool Parser::reference(Expression &result) {
+  if (token().kind != Token::Identifier)
+    return error("expected a name");
+  result = operation(Expression::Reference);
+  return arguments(result.operands);
+}
+
+bool Parser::factor(Expression &result) {
+  const Token &first = token();
+  if (first.is('+') || first.is('-') || first.is('^')) {
+    result = operation(Expression::Prefix);
+    return factor(result.operands.emplace_back());
+  }
+
+  if (first.is('(')) {
+    advance();
+    if (!expression(result) || !expect(')', "to close the parentheses"))
+      return false;
+  } else if (first.kind == Token::Number) {
+    result = operation(Expression::Number);
+  } else if (first.kind == Token::String) {
+    result = operation(Expression::String);
+    if (token().kind == Token::Identifier && token().begin == first.end)
+      return error("bit constants are not supported yet");
+  } else if (first.kind == Token::Identifier) {
+    if (!reference(result))
+      return false;
+  } else {
+    return error("expected a value");
+  }
+
+  if (token().is("**")) {
+    Expression power = operation(Expression::Infix);
+    power.operands.push_back(std::move(result));
+    if (!factor(power.operands.emplace_back()))
+      return false;
+    result = std::move(power);
+  }
+  return true;
+}
+
+// Reads operators of the priority "lowest" and above.
+bool Parser::expression(Expression &result, int lowest) {
+  if (!factor(result))
+    return false;
+  while (int current = priority(token())) {
+    if (current < lowest)
+      break;
+    Expression infix = operation(Expression::Infix);
+    infix.operands.push_back(std::move(result));
+    if (!expression(infix.operands.emplace_back(), current + 1))
+      return false;
+    result = std::move(infix);
+  }
+  return true;
+}
+
+bool Parser::assign(Procedure &procedure) {
+  Assign assign;
+  assign.loc = token().begin;
+  do {
+    if (!reference(assign.targets.emplace_back()))
+      return false;
+  } while (accept(','));
+  if (!expect('=', "after the variable") || !expression(assign.value))
+    return false;
+  if (token().is(','))
+    return error("BY NAME is not supported yet");
+  procedure.body.push_back(std::move(assign));
+  return endOfStatement("assignment");
+}
+
+bool Parser::attributes(std::vector<Declare::Attribute> &attributes) {
+  while (token().kind == Token::Identifier) {
+    StringRef name = fullAttribute(token().text);
+    if (isLaterAttribute(name))
+      return error("the attribute " + name + " is not supported yet");
+    if (!isAttribute(name))
+      break; // reported by the caller, probably a missing semicolon
+    Declare::Attribute &attribute = attributes.emplace_back();
+    attribute.name = {token().begin, name.str()};
+    advance();
+    if (!arguments(attribute.arguments))
+      return false;
+  }
+  return true;
+}
+
+// Reads a name, or several in parentheses, and the attributes behind it.
+bool Parser::declareItem(std::vector<Declare::Item> &items) {
+  size_t first = items.size();
+  if (accept('(')) {
+    do {
+      if (!declareItem(items))
+        return false;
+    } while (accept(','));
+    if (!expect(')', "or ',' after a name"))
+      return false;
+  } else {
+    if (token().kind == Token::Number)
+      return error("structures are not supported yet");
+    if (token().kind != Token::Identifier)
+      return error("expected a name to declare");
+    items.push_back({{token().begin, token().text}, {}});
+    advance();
+  }
+  if (token().is('('))
+    return error("arrays are not supported yet");
+  std::vector<Declare::Attribute> shared;
+  if (!attributes(shared))
+    return false;
+  for (size_t i = first; i < items.size(); ++i)
+    items[i].attributes.insert(items[i].attributes.end(), shared.begin(),
+                               shared.end());
   return true;
 }
 
@@ -144,24 +305,8 @@ bool Parser::declare(Procedure &procedure) {
   declare.loc = token().begin;
   advance();
   do {
-    if (token().is('('))
-      return error("declaring several names in parentheses is not supported "
-                   "yet");
-    if (token().kind == Token::Number)
-      return error("structures are not supported yet");
-    if (token().kind != Token::Identifier)
-      return error("expected a name to declare");
-    Declare::Item &item = declare.items.emplace_back();
-    item.name = {token().begin, token().text};
-    advance();
-    if (token().is('('))
-      return error("arrays are not supported yet");
-    while (token().kind == Token::Identifier && isFileAttribute(token().text)) {
-      item.attributes.push_back({token().begin, token().text});
-      advance();
-    }
-    if (token().kind == Token::Identifier && isLaterAttribute(token().text))
-      return error("the attribute " + token().text + " is not supported yet");
+    if (!declareItem(declare.items))
+      return false;
   } while (accept(','));
   procedure.body.push_back(std::move(declare));
   return endOfStatement("DECLARE");
@@ -171,7 +316,7 @@ bool Parser::display(Procedure &procedure) {
   Display display;
   display.loc = token().begin;
   advance();
-  if (!expect('(', "after DISPLAY") || !constant(display.message) ||
+  if (!expect('(', "after DISPLAY") || !expression(display.message) ||
       !expect(')', "after the message"))
     return false;
   if (token().is("REPLY"))
@@ -192,7 +337,7 @@ bool Parser::put(Procedure &procedure) {
     if (option.is("FILE"))
       repeated = put.file.has_value();
     else if (option.is("SKIP"))
-      repeated = put.skip.has_value();
+      repeated = put.skip;
     else if (option.is("LIST"))
       repeated = !put.items.empty();
     else
@@ -232,26 +377,17 @@ bool Parser::putFile(Put &put) {
 }
 
 bool Parser::putSkip(Put &put) {
-  put.skip = 1;
+  put.skip = true;
   if (!accept('('))
     return true;
-  if (token().kind != Token::Number || !token(1).is(')'))
-    return error("only a whole number is supported in SKIP so far");
-  unsigned lines;
-  if (StringRef(token().text).getAsInteger(10, lines) || lines > 32767)
-    return error("SKIP can move at most 32767 lines");
-  if (lines == 0)
-    return error("SKIP(0), printing over the same line, is not supported yet");
-  put.skip = lines;
-  advance();
-  return accept(')');
+  return expression(put.lines.emplace()) && expect(')', "after the number of lines");
 }
 
 bool Parser::putList(Put &put) {
   if (!expect('(', "after LIST"))
     return false;
   do {
-    if (!constant(put.items.emplace_back()))
+    if (!expression(put.items.emplace_back()))
       return false;
   } while (accept(','));
   return expect(')', "or ',' after a list item");
@@ -264,8 +400,6 @@ bool Parser::unsupported() {
     return error("compile-time statements are not supported yet");
   if (first.kind != Token::Identifier)
     return error("expected a statement");
-  if (isAssignment())
-    return error("assignments are not supported yet");
   if (token(1).is(':'))
     return error("labels and inner procedures are not supported yet");
   if (isLaterStatement(first.text))
@@ -326,7 +460,10 @@ bool Parser::body(Procedure &procedure) {
 
     size_t begin = pos;
     bool keyword = !isAssignment() && !token(1).is(':');
-    if (keyword && (first.is("DECLARE") || first.is("DCL"))) {
+    if (first.kind == Token::Identifier && isAssignment()) {
+      if (!assign(procedure))
+        skipStatement();
+    } else if (keyword && (first.is("DECLARE") || first.is("DCL"))) {
       if (!declare(procedure))
         skipStatement();
     } else if (keyword && first.is("DISPLAY")) {

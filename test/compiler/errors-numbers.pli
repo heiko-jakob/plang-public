@@ -1,0 +1,57 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+numbers: proc options(main);
+  dcl a fixed(15) bin(15);
+/*
+CHECK: :[[#@LINE-2]]:19: error: the precision is given twice
+*/
+  dcl b fixed float, c binary decimal;
+/*
+CHECK: :[[#@LINE-2]]:7: error: the attributes FIXED and FLOAT contradict each other
+CHECK: :[[#@LINE-3]]:22: error: the attributes BINARY and DECIMAL contradict each other
+*/
+  dcl d fixed bin(32), e float(17), f float(5,2), g fixed bin(15,n);
+/*
+CHECK: :[[#@LINE-2]]:19: error: the precision has to be from 1 to 31
+CHECK: :[[#@LINE-3]]:32: error: the precision has to be from 1 to 16
+CHECK: :[[#@LINE-4]]:47: error: FLOAT has no scale factor
+CHECK: :[[#@LINE-5]]:66: error: expected a whole number
+*/
+  dcl h fixed, i fixed dec(5,2);
+/*
+CHECK: :[[#@LINE-2]]:7: error: FIXED without BINARY means FIXED DECIMAL, which is not supported yet
+CHECK: :[[#@LINE-3]]:16: error: FIXED DECIMAL variables are not supported yet
+*/
+  dcl j init(k), l init(1, 2), m init('one');
+/*
+CHECK: :[[#@LINE-2]]:14: error: INITIAL needs a constant
+CHECK: :[[#@LINE-3]]:20: error: INITIAL needs exactly one value here
+CHECK: :[[#@LINE-4]]:39: error: text cannot be converted to a number yet
+*/
+  a = 1234567890123456;
+/*
+CHECK: :[[#@LINE-2]]:7: error: this constant has more than 15 digits
+*/
+  a = 12b + 1e999;
+/*
+CHECK: :[[#@LINE-2]]:7: error: a binary constant has only the digits 0 and 1
+CHECK: :[[#@LINE-3]]:13: error: this constant is too large
+*/
+  a = 1 + 'one';
+/*
+CHECK: :[[#@LINE-2]]:11: error: text cannot be converted to a number yet
+*/
+  a = abs(1, 2) + mod(1) + min(3);
+/*
+CHECK: :[[#@LINE-2]]:7: error: ABS needs one argument
+CHECK: :[[#@LINE-3]]:19: error: MOD needs two arguments
+CHECK: :[[#@LINE-4]]:28: error: MIN needs at least two arguments
+*/
+  a = sqrt(2) + other(2) + a(1);
+/*
+CHECK: :[[#@LINE-2]]:7: error: the built-in function SQRT is not supported yet
+CHECK: :[[#@LINE-3]]:17: error: OTHER is not declared
+CHECK: :[[#@LINE-4]]:28: error: A is neither an array nor a function
+*/
+end numbers;

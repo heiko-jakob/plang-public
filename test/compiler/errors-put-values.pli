@@ -1,0 +1,17 @@
+/*
+RUN: not plang %s 2>&1 | FileCheck %s --implicit-check-not=error:
+*/
+hello: proc options(main);
+  put skip(0);
+/*
+CHECK: :[[#@LINE-2]]:12: error: SKIP(0), printing over the same line, is not supported yet
+*/
+  put skip(32768);
+/*
+CHECK: :[[#@LINE-2]]:12: error: SKIP can move at most 32767 lines
+*/
+  put skip('one');
+/*
+CHECK: :[[#@LINE-2]]:12: error: text cannot be converted to a number yet
+*/
+end hello;

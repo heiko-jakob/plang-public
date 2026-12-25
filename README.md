@@ -50,9 +50,27 @@ One main procedure with these statements:
 
 | Statement | Notes |
 |---|---|
-| `DISPLAY('text');` | At most 126 characters, and nothing for an empty text, as in PL/I (F) |
-| `DECLARE name FILE STREAM OUTPUT PRINT;` | Declares one or more files. `DCL` is the short form |
-| `PUT FILE(name) SKIP(n) LIST('text', ...);` | Writes to a file, or to SYSPRINT without `FILE`. `SKIP` or `LIST` can be left out |
+| `name, name, ... = value;` | Assigns a number to one or more variables |
+| `DECLARE name attributes;` | Variables and print files, see below. `DCL` is the short form |
+| `DISPLAY(value);` | At most 126 characters, and nothing for an empty text, as in PL/I (F) |
+| `PUT FILE(name) SKIP(n) LIST(value, ...);` | Writes to a file, or to SYSPRINT without `FILE`. `SKIP` or `LIST` can be left out |
+
+| Attributes | Notes |
+|---|---|
+| `FIXED BINARY(p,q)` | Up to 31 binary digits, `q` of them behind the point |
+| `FLOAT DECIMAL(p)`, `FLOAT BINARY(p)` | Up to 16 decimal or 53 binary digits |
+| `INITIAL(constant)` | The first value of a variable |
+| `FILE STREAM OUTPUT PRINT` | A print file |
+
+- **Calculations:** `+ - * / **`, `ABS`, `MAX`, `MIN`, `MOD` and `SIGN`. The type
+  and precision of each result follow the PL/I (F) manual. `plang -dump-typed`
+  shows them.
+- **Constants** such as `2.5` are `FIXED DECIMAL`, as always in PL/I. Variables of
+  that type are not supported yet.
+- **Names without `DECLARE`** are `FIXED BINARY(15)` if they start with I to N, and
+  `FLOAT DECIMAL(6)` otherwise. Plang warns about them.
+- **Errors** such as a division by zero end the program with a message on CONSOLE
+  and exit code 1.
 
 `PUT` follows the layout rules of PL/I (F): lines of 120 characters, and list
 items at positions 1, 25, 49, 73 and 97. `SKIP` ends the current line, so a

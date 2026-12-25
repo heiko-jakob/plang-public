@@ -29,6 +29,9 @@ private:
   }
   void comment();
   void string();
+  void number();
+  size_t notSign() const;
+  bool symbol();
 
   StringRef text;
   Diagnostics &diagnostics;
@@ -68,6 +71,69 @@ void Lexer::string() {
   add(Token::String, begin, std::move(value));
 }
 
+// Digits with an optional point, then optionally E and an exponent, then
+// optionally B for a binary constant.
+void Lexer::number() {
+  size_t begin = pos;
+  auto digits = [this] {
+    while (llvm::isDigit(at(pos)))
+      ++pos;
+  };
+  digits();
+  if (at(pos) == '.') {
+    ++pos;
+    digits();
+  }
+  if (llvm::toUpper(at(pos)) == 'E') {
+    size_t sign = at(pos + 1) == '+' || at(pos + 1) == '-';
+    if (llvm::isDigit(at(pos + 1 + sign))) {
+      pos += 1 + sign;
+      digits();
+    }
+  }
+  if (llvm::toUpper(at(pos)) == 'B')
+    ++pos;
+  if (isNameCharacter(at(pos))) {
+    bool complex = llvm::toUpper(at(pos)) == 'I' && !isNameCharacter(at(pos + 1));
+    diagnostics.error(pos, complex ? "complex numbers are not supported yet"
+                                   : "a number cannot be followed directly by a "
+                                     "letter");
+    while (isNameCharacter(at(pos)))
+      ++pos;
+  }
+  add(Token::Number, begin, text.slice(begin, pos).upper());
+}
+
+// The length of a "not" sign at the current position, or 0. PL/I uses the sign
+// U+00AC, which is two bytes in UTF-8. ^ and ~ are the usual replacements.
+size_t Lexer::notSign() const {
+  if (at(pos) == '^' || at(pos) == '~')
+    return 1;
+  return text.substr(pos).starts_with("\xC2\xAC") ? 2 : 0;
+}
+
+bool Lexer::symbol() {
+  size_t begin = pos;
+  std::string value;
+  if (size_t length = notSign()) {
+    pos += length;
+    value = "^";
+    if (StringRef("=<>").contains(at(pos)) && pos < text.size())
+      value += text[pos++];
+  } else {
+    for (StringRef two : {"**", "||", ">=", "<=", "->"})
+      if (text.substr(pos).starts_with(two))
+        value = two.str();
+    if (value.empty() && StringRef("();:,.=+-*/&|<>%").contains(at(pos)))
+      value = at(pos);
+    pos += value.size();
+  }
+  if (value.empty())
+    return false;
+  add(Token::Symbol, begin, std::move(value));
+  return true;
+}
+
 std::vector<Token> Lexer::run() {
   constexpr size_t maxName = 31;
   while (pos < text.size()) {
@@ -85,14 +151,9 @@ std::vector<Token> Lexer::run() {
       if (pos - begin > maxName)
         diagnostics.error(begin, "this name is longer than 31 characters");
       add(Token::Identifier, begin, text.slice(begin, pos).upper());
-    } else if (llvm::isDigit(c)) {
-      while (llvm::isDigit(at(pos)))
-        ++pos;
-      add(Token::Number, begin, text.slice(begin, pos).str());
-    } else if (StringRef("();:,.=+-*/&|<>%^~").contains(c)) {
-      ++pos;
-      add(Token::Symbol, begin, std::string(1, c));
-    } else {
+    } else if (llvm::isDigit(c) || (c == '.' && llvm::isDigit(at(pos + 1)))) {
+      number();
+    } else if (!symbol()) {
       // Take a character outside ASCII as a whole, not byte by byte.
       do
         ++pos;

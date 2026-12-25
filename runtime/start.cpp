@@ -10,14 +10,24 @@ int main() {
   return 0;
 }
 
-void plangFail(const char *what, const char *name, const char *path,
-               const char *reason) {
+// Ends the program after an error, with the message already written.
+[[noreturn]] static void fail() {
   static bool failing = false;
   if (!failing) {
     failing = true; // closing the files can fail too
-    fprintf(stderr, "plang: %s %s (%s)%s%s\n", what, name, path,
-            reason ? ": " : "", reason ? reason : "");
     plangCloseFiles();
   }
   exit(1);
+}
+
+void plang_raise(const char *condition, const char *where) {
+  fprintf(stderr, "plang: %s at %s\n", condition, where);
+  fail();
+}
+
+void plangFail(const char *what, const char *name, const char *path,
+               const char *reason) {
+  fprintf(stderr, "plang: %s %s (%s)%s%s\n", what, name, path,
+          reason ? ": " : "", reason ? reason : "");
+  fail();
 }

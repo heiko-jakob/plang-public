@@ -15,37 +15,57 @@ struct Name {
   std::string text; // upper case
 };
 
-// A character constant, without its quotes.
-struct Constant {
-  Loc loc;
+struct Expression {
+  enum Kind {
+    String,    // text is the value
+    Number,    // text is the constant as written
+    Reference, // text is the name, operands are the arguments
+    Prefix,    // text is the operator: + - ^
+    Infix,     // text is the operator
+  };
+  Kind kind;
+  Loc loc; // for an infix operation, the place of its operator
   std::string text;
+  std::vector<Expression> operands;
+};
+
+// target, target, ... = value;
+struct Assign {
+  Loc loc;
+  std::vector<Expression> targets;
+  Expression value;
 };
 
 // DISPLAY(message);
 struct Display {
   Loc loc;
-  Constant message;
+  Expression message;
 };
 
 // PUT FILE(file) SKIP(lines) LIST(items); where each part is optional.
 struct Put {
   Loc loc;
   std::optional<Name> file;
-  std::optional<unsigned> skip; // SKIP alone means SKIP(1)
-  std::vector<Constant> items;
+  bool skip = false;
+  std::optional<Expression> lines; // SKIP alone means SKIP(1)
+  std::vector<Expression> items;
 };
 
 // DECLARE name attributes, name attributes, ...;
 struct Declare {
+  struct Attribute {
+    Name name; // the full keyword, so CHARACTER for CHAR
+    std::vector<Expression> arguments;
+  };
   struct Item {
     Name name;
-    std::vector<Name> attributes; // checked by the parser, in any order
+    std::vector<Attribute> attributes; // in the order written
   };
   Loc loc;
-  std::vector<Item> items;
+  std::vector<Item> items; // names in parentheses are listed one by one
 };
 
-using Statement = std::variant<Declare, Display, Put>;
+using Statement = std::variant<Assign, Declare, Display, Put>;
 
 // name: PROCEDURE OPTIONS(MAIN); ... END;
 struct Procedure {

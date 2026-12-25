@@ -1,0 +1,12 @@
+/* FIXED BINARY results have at most 31 digits. */
+ENDFIX: PROCEDURE OPTIONS(MAIN);
+  DECLARE (I, J) FIXED BINARY(31);
+  I = 46340;
+  J = I * I;
+  PUT LIST(J);
+  J = J + 88047;
+  PUT LIST(J);
+  J = (I + 1) *
+      (I + 1);
+  PUT LIST('NEVER');
+END ENDFIX;

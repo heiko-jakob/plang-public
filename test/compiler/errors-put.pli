@@ -14,34 +14,22 @@ CHECK: :[[#@LINE-2]]:21: error: this PUT statement needs SKIP or LIST
 /*
 CHECK: :[[#@LINE-2]]:12: error: SKIP is given twice
 */
-  put skip(0);
-/*
-CHECK: :[[#@LINE-2]]:12: error: SKIP(0), printing over the same line, is not supported yet
-*/
-  put skip(32768);
-/*
-CHECK: :[[#@LINE-2]]:12: error: SKIP can move at most 32767 lines
-*/
-  put skip(n);
-/*
-CHECK: :[[#@LINE-2]]:12: error: only a whole number is supported in SKIP so far
-*/
   put list('a' 'b');
 /*
 CHECK: :[[#@LINE-2]]:16: error: expected ')' or ',' after a list item
 */
-  put list(1);
+  put list();
 /*
-CHECK: :[[#@LINE-2]]:12: error: only character constants such as 'TEXT' are supported here so far
+CHECK: :[[#@LINE-2]]:12: error: expected a value
 */
   put page;
 /*
 CHECK: :[[#@LINE-2]]:7: error: the option PAGE of PUT is not supported yet
 */
   put list('no semicolon')
-  put(1) = 2;
+  put(1) = 2 +;
 /*
 CHECK: :[[#@LINE-3]]:27: error: expected ';' at the end of the PUT statement
-CHECK: :[[#@LINE-3]]:3: error: assignments are not supported yet
+CHECK: :[[#@LINE-3]]:15: error: expected a value
 */
 end hello;

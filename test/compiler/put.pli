@@ -5,19 +5,19 @@ RUN: plang %s -emit-llvm -o - | FileCheck %s --check-prefix=IR
 
 AST:       procedure HELLO <[[#@LINE+25]]:1>
 AST-NEXT:    put <{{[0-9]+}}:3>
-AST-NEXT:      skip 1
-AST-NEXT:      constant 'one' <{{[0-9]+}}:17>
+AST-NEXT:      skip{{$}}
+AST-NEXT:      item 'one' <{{[0-9]+}}:17>
 AST-NEXT:    put
 AST-NEXT:      file SYSPRINT <{{[0-9]+}}:33>
-AST-NEXT:      skip 3
-AST-NEXT:      constant 'two'
-AST-NEXT:      constant 'three'
+AST-NEXT:      skip 3 <{{[0-9]+}}:48>
+AST-NEXT:      item 'two'
+AST-NEXT:      item 'three'
 
 TYPED:       program HELLO
 TYPED-NEXT:    file SYSPRINT print dd SYSPRINT
-TYPED-NEXT:    put SYSPRINT skip 1
+TYPED-NEXT:    put SYSPRINT skip fixed bin(31) 1
 TYPED-NEXT:    put SYSPRINT list char(3) 'one'
-TYPED-NEXT:    put SYSPRINT skip 3
+TYPED-NEXT:    put SYSPRINT skip fixed bin(31) 3
 TYPED-NEXT:    put SYSPRINT list char(3) 'two'
 TYPED-NEXT:    put SYSPRINT list char(5) 'three'
 

@@ -11,6 +11,14 @@ CHECK: :[[#@LINE-2]]:11: error: this constant is not closed with a quote on the 
 CHECK: :[[#@LINE-2]]:3: error: this character has no meaning in PL/I
 CHECK: :[[#@LINE-3]]:5: error: this character has no meaning in PL/I
 */
+  a = 3 + 4i;
+/*
+CHECK: :[[#@LINE-2]]:12: error: complex numbers are not supported yet
+*/
+  a = 3x;
+/*
+CHECK: :[[#@LINE-2]]:8: error: a number cannot be followed directly by a letter
+*/
 a_name_of_more_than_31_characters;
 /*
 CHECK: :[[#@LINE-2]]:1: error: this name is longer than 31 characters

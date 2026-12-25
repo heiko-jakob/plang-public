@@ -2,10 +2,14 @@ add_library(plang-lib STATIC
   Basic/Diagnostics.cpp
   Basic/Source.cpp
   CodeGen/CodeGen.cpp
+  CodeGen/Expressions.cpp
+  CodeGen/Statements.cpp
   Driver/Driver.cpp
   Driver/Linker.cpp
+  Sema/Expressions.cpp
   Sema/Program.cpp
   Sema/Sema.cpp
+  Sema/Type.cpp
   Syntax/Lexer.cpp
   Syntax/Parser.cpp
   Syntax/Tree.cpp)

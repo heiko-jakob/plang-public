@@ -23,11 +23,24 @@ extern void (*const plang_main)();
 // DISPLAY: writes a message to CONSOLE, as a line of its own.
 void plang_display(const char *text, int64_t length);
 
-// PUT SKIP(lines), with lines > 0.
+// PUT SKIP(lines).
 void plang_put_skip(PlangFile *file, int64_t lines);
 
 // PUT LIST with one character value.
 void plang_put_list_char(PlangFile *file, const char *text, int64_t length);
+
+// Writes a FIXED DECIMAL value, given without its point, as PL/I converts it to
+// characters: at the right end of the text, with blanks before it.
+void plang_fixed_text(char *text, int64_t length, int64_t value,
+                      int64_t precision, int64_t scale);
+
+// The same for a FLOAT DECIMAL value, with an exponent.
+void plang_float_text(char *text, int64_t length, double value,
+                      int64_t precision);
+
+// Raises a condition, such as ZERODIVIDE. Without ON-units, which are not
+// supported yet, this ends the program. "where" is the source file and line.
+[[noreturn]] void plang_raise(const char *condition, const char *where);
 }
 
 // Ends all open files. Called when the program ends.

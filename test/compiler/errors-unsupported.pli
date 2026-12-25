@@ -9,21 +9,13 @@ CHECK: :[[#@LINE-2]]:3: error: the IF statement is not supported yet
 */
     display('in a group');
   end;
-  do = 1;
+  a = b, by name;
 /*
-CHECK: :[[#@LINE-2]]:3: error: assignments are not supported yet
-*/
-  display(3) = 1;
-/*
-CHECK: :[[#@LINE-2]]:3: error: assignments are not supported yet
+CHECK: :[[#@LINE-2]]:8: error: BY NAME is not supported yet
 */
   display('Name?') reply(name);
 /*
 CHECK: :[[#@LINE-2]]:20: error: REPLY is not supported yet
-*/
-  display(name);
-/*
-CHECK: :[[#@LINE-2]]:11: error: only character constants such as 'TEXT' are supported here so far
 */
   %include header;
 /*
