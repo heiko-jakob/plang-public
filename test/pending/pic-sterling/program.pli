@@ -1,0 +1,13 @@
+/* Pictures for sterling amounts: separators, zero suppression, the
+   letters S and D, and shillings and pence in one character. */
+PICSTER: PROCEDURE OPTIONS(MAIN);
+  DECLARE A PICTURE'GMZZ9M.99M.99', B PICTURE'GM$$9M.99M.99P',
+          C PICTURE'GM999M/99M/99', D PICTURE'GMZ9M.99MH.99P',
+          E PICTURE'GM9M8M99', F FIXED DECIMAL(5) INIT(534);
+  A, B, C = 1.10.6L;
+  D = F;
+  E = 1.12.3L;
+  PUT LIST(A, B, C, D, E);
+  A, B, C = 12.19.11L;
+  PUT SKIP LIST(A, B, C, A + 1);
+END PICSTER;

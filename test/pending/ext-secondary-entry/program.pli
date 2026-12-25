@@ -1,0 +1,8 @@
+/* An external procedure with two entries that share a STATIC
+   variable. */
+EXTENT: PROCEDURE OPTIONS(MAIN);
+  DECLARE SETVAL ENTRY(FIXED BINARY),
+          IGETVAL ENTRY RETURNS(FIXED BINARY);
+  CALL SETVAL(42);
+  PUT LIST(IGETVAL);
+END EXTENT;

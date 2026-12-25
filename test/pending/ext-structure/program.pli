@@ -1,0 +1,10 @@
+/* An EXTERNAL structure, and an array with * as argument. */
+EXTSTR: PROCEDURE OPTIONS(MAIN);
+  DECLARE 1 STATE EXTERNAL, 2 TOTAL FIXED BINARY(31),
+            2 TEXT CHARACTER(5),
+          A(4) FIXED BINARY INIT(1, 2, 3, 4),
+          TOTALS ENTRY((*) FIXED BINARY);
+  STATE.TEXT = 'NONE';
+  CALL TOTALS(A);
+  PUT LIST(STATE);
+END EXTSTR;

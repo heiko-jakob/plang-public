@@ -1,0 +1,11 @@
+/* Sterling constants: pounds, shillings and pence. The value is in
+   pence. */
+STERL: PROCEDURE OPTIONS(MAIN);
+  DECLARE D FIXED DECIMAL(9,2);
+  D = 1.0.0L;
+  PUT LIST(D);
+  D = 1.10.6L;
+  PUT LIST(D);
+  D = 0.2.3.5L;
+  PUT LIST(D);
+END STERL;

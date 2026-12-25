@@ -1,0 +1,18 @@
+/* A REGIONAL(1) file: records are found by their number, starting
+   with 0. */
+REG1: PROCEDURE OPTIONS(MAIN);
+  DECLARE REG FILE RECORD KEYED ENV(F(20) REGIONAL(1)),
+          R CHARACTER(20), K PICTURE'(8)9';
+  OPEN FILE(REG) DIRECT OUTPUT;
+  DO K = 1, 5, 3;
+    R = 'REGION ' || K;
+    WRITE FILE(REG) FROM(R) KEYFROM(K);
+  END;
+  CLOSE FILE(REG);
+  OPEN FILE(REG) DIRECT INPUT;
+  DO K = 5, 1, 3;
+    READ FILE(REG) INTO(R) KEY(K);
+    PUT SKIP LIST(R);
+  END;
+  CLOSE FILE(REG);
+END REG1;

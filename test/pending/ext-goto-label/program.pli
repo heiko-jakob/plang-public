@@ -1,0 +1,10 @@
+/* A label as argument lets an external procedure return elsewhere. */
+EXTLAB: PROCEDURE OPTIONS(MAIN);
+  DECLARE LEAPS ENTRY(FIXED BINARY, LABEL);
+  CALL LEAPS(1, BAD);
+  PUT LIST('FIRST CALL RETURNED');
+  CALL LEAPS(2, BAD);
+  PUT LIST('NEVER');
+BAD:
+  PUT SKIP LIST('BAD');
+END EXTLAB;

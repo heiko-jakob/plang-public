@@ -1,0 +1,10 @@
+/* The 48-character set, turned on by the file options. Words and
+   pairs of characters stand for the missing characters. */
+CHARS48.. PROCEDURE OPTIONS(MAIN),.
+  DECLARE (I, J) FIXED BINARY,.
+  I = 1,.
+  J = 2,.
+  IF I LT J AND J GT I THEN PUT LIST('AB' CAT 'CD'),.
+  IF I NE J OR NOT (I = 1) THEN PUT LIST('NE'),.
+  IF I LE J THEN PUT LIST('LE'),.
+END CHARS48,.

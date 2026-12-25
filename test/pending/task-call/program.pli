@@ -1,0 +1,13 @@
+/* A procedure that runs as a task. The main program waits for it. */
+TASKS: PROCEDURE OPTIONS(MAIN, TASK);
+  DECLARE E EVENT, N FIXED BINARY(31) INIT(0);
+  CALL WORKER EVENT(E);
+  WAIT(E);
+  PUT LIST('RESULT', N, COMPLETION(E));
+WORKER: PROCEDURE;
+    DECLARE I FIXED BINARY;
+    DO I = 1 TO 100;
+      N = N + I;
+    END;
+  END WORKER;
+END TASKS;
