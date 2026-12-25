@@ -16,8 +16,11 @@
 
 ## QS check
 
-QS means quality assurance. The addresses of the computers with Ollama are in the
-project instructions, not here, because this file is public.
+QS means quality assurance. The addresses of Ollama are private, and this file is
+public, so never write them into the repository, an issue or a pull request. The
+variable `OLLAMA_URLS` holds them, separated by a blank. On GitHub it is a secret
+under "Secrets and variables", "Agents". Where it is not set, look in the project
+instructions.
 
 `GET /api/tags` lists the models. Set `num_ctx` so that the whole input fits,
 because Ollama cuts off longer input without an error. Local models report many
