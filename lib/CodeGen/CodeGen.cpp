@@ -20,12 +20,24 @@ plang::createTargetMachine(const Triple &triple) {
   const Target *target = TargetRegistry::lookupTarget(triple, problem);
   if (!target)
     return createStringError(problem);
-  // The oldest processor each target supports, as in runtime/CMakeLists.txt.
-  StringRef processor = triple.isSystemZ()                   ? "z196"
-                        : triple.getArch() == Triple::x86_64 ? "x86-64"
-                                                             : "generic";
+  // The oldest processor each target supports, as in cmake/toolchains.
+  StringRef processor = "generic", features;
+  TargetOptions options;
+  if (triple.isSystemZ()) {
+    processor = "z196";
+  } else if (triple.getArch() == Triple::x86_64) {
+    processor = "x86-64";
+  } else if (triple.isPPC64()) {
+    processor = "ppc64le"; // POWER8
+  } else if (triple.isRISCV64()) {
+    // RV64GC with its usual calling convention, as Linux distributions use it.
+    // LLVM's own default has no floating-point registers.
+    processor = "generic-rv64";
+    features = "+m,+a,+f,+d,+c";
+    options.MCOptions.ABIName = "lp64d";
+  }
   return std::unique_ptr<TargetMachine>(target->createTargetMachine(
-      triple, processor, "", TargetOptions(), Reloc::PIC_));
+      triple, processor, features, options, Reloc::PIC_));
 }
 
 std::unique_ptr<Module> plang::generate(const typed::Program &program,

@@ -28,13 +28,16 @@ static Expected<Triple> chooseTarget(StringRef name) {
   Triple given(name.empty() ? sys::getDefaultTargetTriple()
                             : Triple::normalize(name));
   bool known = given.getArch() == Triple::x86_64 ||
-               given.getArch() == Triple::aarch64 || given.isSystemZ();
+               given.getArch() == Triple::aarch64 ||
+               given.getArch() == Triple::riscv64 ||
+               given.getArch() == Triple::ppc64le || given.isSystemZ();
   if (!known || !given.isOSLinux() ||
       (given.getEnvironment() != Triple::GNU &&
        given.getEnvironment() != Triple::UnknownEnvironment))
     return createStringError("the target '" + given.str() +
                              "' is not supported; use x86_64-linux-gnu, "
-                             "aarch64-linux-gnu or s390x-linux-gnu");
+                             "aarch64-linux-gnu, powerpc64le-linux-gnu, "
+                             "riscv64-linux-gnu or s390x-linux-gnu");
   return Triple(Triple::getArchTypeName(given.getArch()) == "systemz"
                     ? "s390x-linux-gnu"
                     : Triple::getArchTypeName(given.getArch()) + "-linux-gnu");

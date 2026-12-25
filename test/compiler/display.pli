@@ -3,11 +3,13 @@ RUN: plang %s -dump-ast | FileCheck %s --check-prefix=AST --strict-whitespace
 RUN: plang %s -dump-typed | FileCheck %s --check-prefix=TYPED --strict-whitespace
 RUN: plang %s -emit-llvm --target=x86_64-linux-gnu -o - | FileCheck %s --check-prefixes=IR,X86
 RUN: plang %s -emit-llvm --target=aarch64-linux-gnu -o - | FileCheck %s --check-prefixes=IR,ARM
+RUN: plang %s -emit-llvm --target=powerpc64le-linux-gnu -o - | FileCheck %s --check-prefixes=IR,PPC
+RUN: plang %s -emit-llvm --target=riscv64-linux-gnu -o - | FileCheck %s --check-prefixes=IR,RISCV
 RUN: plang %s -emit-llvm --target=s390x-linux-gnu -o - | FileCheck %s --check-prefixes=IR,Z
 
-AST:       procedure HELLO <27:1>
-AST-NEXT:    display <28:10>
-AST-NEXT:      value 'Hello CONSOLE!' <28:18>
+AST:       procedure HELLO <33:1>
+AST-NEXT:    display <34:10>
+AST-NEXT:      value 'Hello CONSOLE!' <34:18>
 
 TYPED:       program HELLO
 TYPED-NEXT:    display char(14) 'Hello CONSOLE!'
@@ -16,6 +18,10 @@ X86: target datalayout = "e-
 X86: target triple = "x86_64-linux-gnu"
 ARM: target datalayout = "e-
 ARM: target triple = "aarch64-linux-gnu"
+PPC: target datalayout = "e-
+PPC: target triple = "powerpc64le-linux-gnu"
+RISCV: target datalayout = "e-
+RISCV: target triple = "riscv64-linux-gnu"
 Z:   target datalayout = "E-
 Z:   target triple = "s390x-linux-gnu"
 IR:  @[[TEXT:.*]] = private unnamed_addr constant [14 x i8] c"Hello CONSOLE!"

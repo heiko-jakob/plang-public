@@ -13,7 +13,7 @@ endif()
 find_package(LLVM 23.1 REQUIRED CONFIG)
 message(STATUS "LLVM ${LLVM_PACKAGE_VERSION} in ${LLVM_DIR}")
 
-set(PLANG_TARGETS x86_64 aarch64 s390x CACHE STRING
+set(PLANG_TARGETS x86_64 aarch64 powerpc64le riscv64 s390x CACHE STRING
     "Processors to build the runtime library for")
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)

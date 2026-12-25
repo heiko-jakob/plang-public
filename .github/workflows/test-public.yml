@@ -1,4 +1,5 @@
-# Builds Plang and its test programs, and runs them for all three targets.
+# Builds Plang and its test programs for all five targets, and runs them for all
+# except ppc64le and riscv64. Those programs run only in the private repository.
 #
 # This is the workflow of the public repository. It uses only runners of GitHub,
 # because in a public repository anybody's pull request can run code on them.
