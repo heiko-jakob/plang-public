@@ -3,6 +3,12 @@ RUN: plang %s -c --target=s390x-linux-gnu -o %t.o
 RUN: llvm-readobj --file-headers %t.o | FileCheck %s --check-prefix=OBJECT
 OBJECT: Arch: s390x
 
+RUN: plang %s -c --target=riscv64-linux-gnu -o %t.riscv64.o
+RUN: llvm-readobj --file-headers %t.riscv64.o | FileCheck %s --check-prefix=RISCV
+RISCV: Arch: riscv64
+RISCV: EF_RISCV_FLOAT_ABI_DOUBLE
+RISCV: EF_RISCV_RVC
+
 RUN: plang %s --target=arm64-linux-gnu -o %t.arm64
 RUN: llvm-readobj --file-headers %t.arm64 | FileCheck %s --check-prefix=PROGRAM
 PROGRAM: Arch: aarch64
@@ -10,8 +16,8 @@ PROGRAM: Arch: aarch64
 RUN: not plang %s --linker=no-such-program -o %t 2>&1 | FileCheck %s --check-prefix=LINKER
 LINKER: error: cannot find the program 'no-such-program' for linking; choose another one with --linker=PROGRAM
 
-RUN: not plang %s --target=riscv64-linux-gnu -o %t 2>&1 | FileCheck %s --check-prefix=TARGET
-TARGET: error: the target 'riscv64-unknown-linux-gnu' is not supported
+RUN: not plang %s --target=riscv32-linux-gnu -o %t 2>&1 | FileCheck %s --check-prefix=TARGET
+TARGET: error: the target 'riscv32-unknown-linux-gnu' is not supported
 
 RUN: not plang %t.missing 2>&1 | FileCheck %s --check-prefix=INPUT
 INPUT: error: cannot read '{{.*}}.missing': No such file or directory

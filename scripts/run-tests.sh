@@ -2,8 +2,8 @@
 # Runs the test programs for one target and compares what they write.
 # Usage: run-tests.sh TARGET [RUNNER...], for example
 #   build/run-tests/run-tests.sh s390x qemu-s390x -L /usr/s390x-linux-gnu
-# TARGET is a folder in build/run-tests: x86_64, aarch64, s390x, and the last two
-# again as aarch64-gcc and s390x-gcc, linked with GCC.
+# TARGET is a folder in build/run-tests: x86_64, aarch64, riscv64, s390x, and
+# the last three again as aarch64-gcc, riscv64-gcc and s390x-gcc, linked with GCC.
 #
 # Each test is a folder in test/run:
 #   program.pli      the source

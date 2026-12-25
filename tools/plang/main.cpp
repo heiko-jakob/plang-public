@@ -25,7 +25,8 @@ static cl::opt<Output>
          cl::init(Output::Program), cl::cat(category));
 static cl::opt<std::string>
     target("target", cl::value_desc("target"),
-           cl::desc("x86_64-linux-gnu, aarch64-linux-gnu or s390x-linux-gnu; "
+           cl::desc("x86_64-linux-gnu, aarch64-linux-gnu, riscv64-linux-gnu or "
+                    "s390x-linux-gnu; "
                     "the default is this machine"),
            cl::cat(category));
 static cl::list<std::string>

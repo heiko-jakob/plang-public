@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs what is needed to build Plang for all three targets, on Debian 13
+# Installs what is needed to build Plang for all four targets, on Debian 13
 # (trixie) for x86_64. Run as root. Afterwards, add /usr/lib/llvm-23/bin to PATH
 # and set CC=clang CXX=clang++.
 set -eu
@@ -23,4 +23,4 @@ apt-get install -y -q --no-install-recommends \
   clang-$llvm clang-format-$llvm lld-$llvm llvm-$llvm llvm-$llvm-dev llvm-$llvm-tools \
   cmake ninja-build git make file python3 \
   libc6-dev libstdc++-14-dev zlib1g-dev libzstd-dev \
-  g++-aarch64-linux-gnu g++-s390x-linux-gnu
+  g++-aarch64-linux-gnu g++-riscv64-linux-gnu g++-s390x-linux-gnu
